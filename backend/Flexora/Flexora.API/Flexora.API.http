@@ -1,0 +1,6 @@
+@Flexora.API_HostAddress = http://localhost:5048
+
+GET {{Flexora.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

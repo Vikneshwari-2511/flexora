@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="Flexora.API/Flexora.API.csproj" />
+    <Project Path="Flexora.Application/Flexora.Application.csproj" />
+    <Project Path="Flexora.Domain/Flexora.Domain.csproj" />
+    <Project Path="Flexora.Infrastructure/Flexora.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Flexora.IntegrationTests/Flexora.IntegrationTests.csproj" />
+    <Project Path="Flexora.UnitTests/Flexora.UnitTests.csproj" />
+  </Folder>
+</Solution>

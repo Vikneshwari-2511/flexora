@@ -3,7 +3,7 @@ using Flexora.Domain.Constants;
 using Flexora.Domain.Entities.Tenants;
 using Flexora.Domain.Enums;
 using Flexora.Domain.Interfaces;
-
+using Flexora.Domain.ValueObjects;
 namespace Flexora.Domain.Entities.Subscriptions;
 
 public class Subscription : AuditableEntity, ITenantEntity
@@ -32,7 +32,12 @@ public class Subscription : AuditableEntity, ITenantEntity
 
     public IReadOnlyCollection<SubscriptionItem> Items
         => _items.AsReadOnly();
+    private readonly List<SubscriptionHistory> _history = new();
 
+    public IReadOnlyCollection<SubscriptionHistory> History
+        => _history.AsReadOnly();
+
+    public DateTimeOffset? LastChangedAt { get; private set; }
     private Subscription()
     {
     }
@@ -65,8 +70,9 @@ public class Subscription : AuditableEntity, ITenantEntity
     }
 
     public void Activate(
-        IEnumerable<Feature> selectedFeatures,
-        DateTimeOffset activatedAt)
+    IEnumerable<Feature> selectedFeatures,
+    DateTimeOffset activatedAt,
+    Guid? changedBy = null)
     {
         if (Status != SubscriptionStatus.Draft)
         {
@@ -75,35 +81,106 @@ public class Subscription : AuditableEntity, ITenantEntity
         }
 
         ValidateTimestamp(activatedAt);
+        ValidateHistoryContext(changedBy, activatedAt);
+
+        var previousStatus = Status;
+        var previousAmount = TotalAmount;
+        var previousFeatures = CreateFeatureSnapshot();
 
         ApplyFeatureSelection(selectedFeatures, activatedAt);
 
         Status = SubscriptionStatus.Active;
         StartDate = activatedAt.ToUniversalTime();
+
+        RecordHistory(
+            SubscriptionAction.Activated,
+            previousStatus,
+            previousAmount,
+            previousFeatures,
+            changedBy,
+            activatedAt);
     }
 
     public void ChangeFeatures(
-        IEnumerable<Feature> selectedFeatures,
-        DateTimeOffset changedAt)
+    IEnumerable<Feature> selectedFeatures,
+    DateTimeOffset changedAt,
+    Guid? changedBy = null)
     {
         EnsureActiveSubscription();
 
         ValidateChangeTime(changedAt);
+        ValidateHistoryContext(changedBy, changedAt);
 
-        ApplyFeatureSelection(selectedFeatures, changedAt);
+        ArgumentNullException.ThrowIfNull(selectedFeatures);
+
+        var features = selectedFeatures.ToList();
+
+        ValidateFeatureSelection(features);
+
+        var currentFeatureIds = _items
+            .Where(item => item.IsActive)
+            .Select(item => item.FeatureId)
+            .ToHashSet();
+
+        var selectedFeatureIds = features
+            .Select(feature => feature.Id)
+            .ToHashSet();
+
+        if (currentFeatureIds.SetEquals(selectedFeatureIds))
+        {
+            return;
+        }
+
+        var previousStatus = Status;
+        var previousAmount = TotalAmount;
+        var previousFeatures = CreateFeatureSnapshot();
+
+        ApplyFeatureSelection(features, changedAt);
+
+        var action = TotalAmount.CompareTo(previousAmount) switch
+        {
+            > 0 => SubscriptionAction.Upgraded,
+            < 0 => SubscriptionAction.Downgraded,
+            _ => SubscriptionAction.FeaturesChanged
+        };
+
+        RecordHistory(
+            action,
+            previousStatus,
+            previousAmount,
+            previousFeatures,
+            changedBy,
+            changedAt);
     }
 
-    public void Pause(DateTimeOffset pausedAt)
+    public void Pause(
+    DateTimeOffset pausedAt,
+    Guid? changedBy = null)
     {
         EnsureActiveSubscription();
 
         ValidateChangeTime(pausedAt);
+        ValidateHistoryContext(changedBy, pausedAt);
+
+        var previousStatus = Status;
+        var previousAmount = TotalAmount;
+        var previousFeatures = CreateFeatureSnapshot();
 
         Status = SubscriptionStatus.Paused;
         PausedAt = pausedAt.ToUniversalTime();
+
+        RecordHistory(
+            SubscriptionAction.Paused,
+            previousStatus,
+            previousAmount,
+            previousFeatures,
+            changedBy,
+            pausedAt);
     }
 
-    public void Resume(DateTimeOffset resumedAt)
+    public void Resume(
+    DateTimeOffset resumedAt,
+    Guid? changedBy = null)
     {
         if (Status != SubscriptionStatus.Paused)
         {
@@ -112,18 +189,33 @@ public class Subscription : AuditableEntity, ITenantEntity
         }
 
         ValidateChangeTime(resumedAt);
+        ValidateHistoryContext(changedBy, resumedAt);
 
-        if (PausedAt.HasValue && resumedAt < PausedAt.Value)
+        if (PausedAt.HasValue &&
+            resumedAt < PausedAt.Value)
         {
             throw new InvalidOperationException(
                 "Resume date cannot be before the pause date.");
         }
 
+        var previousStatus = Status;
+        var previousAmount = TotalAmount;
+        var previousFeatures = CreateFeatureSnapshot();
+
         Status = SubscriptionStatus.Active;
         PausedAt = null;
-    }
 
-    public void Cancel(DateTimeOffset cancelledAt)
+        RecordHistory(
+            SubscriptionAction.Resumed,
+            previousStatus,
+            previousAmount,
+            previousFeatures,
+            changedBy,
+            resumedAt);
+    }
+    public void Cancel(
+    DateTimeOffset cancelledAt,
+    Guid? changedBy = null)
     {
         if (Status != SubscriptionStatus.Active &&
             Status != SubscriptionStatus.Paused)
@@ -133,14 +225,20 @@ public class Subscription : AuditableEntity, ITenantEntity
         }
 
         ValidateChangeTime(cancelledAt);
+        ValidateHistoryContext(changedBy, cancelledAt);
 
-        if (PausedAt.HasValue && cancelledAt < PausedAt.Value)
+        if (PausedAt.HasValue &&
+            cancelledAt < PausedAt.Value)
         {
             throw new InvalidOperationException(
                 "Cancellation cannot occur before the pause date.");
         }
 
-        foreach (var item in _items.Where(x => x.IsActive))
+        var previousStatus = Status;
+        var previousAmount = TotalAmount;
+        var previousFeatures = CreateFeatureSnapshot();
+
+        foreach (var item in _items.Where(item => item.IsActive))
         {
             item.Deactivate(cancelledAt);
         }
@@ -152,6 +250,14 @@ public class Subscription : AuditableEntity, ITenantEntity
 
         PausedAt = null;
         TotalAmount = 0m;
+
+        RecordHistory(
+            SubscriptionAction.Cancelled,
+            previousStatus,
+            previousAmount,
+            previousFeatures,
+            changedBy,
+            cancelledAt);
     }
 
     public bool HasFeature(Guid featureId)
@@ -345,7 +451,66 @@ public class Subscription : AuditableEntity, ITenantEntity
                 nameof(timestamp));
         }
     }
+    private List<SubscriptionFeatureSnapshot> CreateFeatureSnapshot()
+    {
+        return _items
+            .Where(item => item.IsActive)
+            .Select(item => new SubscriptionFeatureSnapshot(
+                item.FeatureId,
+                item.FeaturePriceId,
+                item.Feature.Code,
+                item.Feature.Name,
+                item.UnitPrice))
+            .OrderBy(item => item.FeatureCode, StringComparer.Ordinal)
+            .ToList();
+    }
+    private void ValidateHistoryContext(
+    Guid? changedBy,
+    DateTimeOffset changedAt)
+    {
+        if (changedBy == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Invalid user ID.",
+                nameof(changedBy));
+        }
 
+        if (LastChangedAt.HasValue &&
+            changedAt < LastChangedAt.Value)
+        {
+            throw new InvalidOperationException(
+                "Operation cannot precede the last subscription change.");
+        }
+    }
+    private void RecordHistory(
+    SubscriptionAction action,
+    SubscriptionStatus previousStatus,
+    decimal previousAmount,
+    IReadOnlyCollection<SubscriptionFeatureSnapshot> previousFeatures,
+    Guid? changedBy,
+    DateTimeOffset changedAt)
+    {
+        var currentFeatures = CreateFeatureSnapshot();
+
+        var history = new SubscriptionHistory(
+            TenantId,
+            Id,
+            action,
+            previousStatus,
+            Status,
+            previousAmount,
+            TotalAmount,
+            Currency,
+            BillingCycle,
+            previousFeatures,
+            currentFeatures,
+            changedBy,
+            changedAt);
+
+        _history.Add(history);
+
+        LastChangedAt = changedAt.ToUniversalTime();
+    }
     private static string NormalizeCurrency(string currency)
     {
         if (string.IsNullOrWhiteSpace(currency))

@@ -259,7 +259,31 @@ public class Subscription : AuditableEntity, ITenantEntity
             changedBy,
             cancelledAt);
     }
+    public PricingPreview PreviewPricing(
+    IEnumerable<Feature> selectedFeatures,
+    DateTimeOffset calculatedAt)
+    {
+        if (Status != SubscriptionStatus.Draft &&
+            Status != SubscriptionStatus.Active)
+        {
+            throw new InvalidOperationException(
+                "Pricing preview is available only for draft " +
+                "or active subscriptions.");
+        }
 
+        ValidateTimestamp(calculatedAt);
+
+        if (Status == SubscriptionStatus.Active)
+        {
+            ValidateChangeTime(calculatedAt);
+
+            ValidateHistoryContext(null, calculatedAt);
+        }
+
+        return BuildPricingPlan(
+            selectedFeatures,
+            calculatedAt).Preview;
+    }
     public bool HasFeature(Guid featureId)
     {
         if (Status != SubscriptionStatus.Active)
@@ -279,10 +303,13 @@ public class Subscription : AuditableEntity, ITenantEntity
             .ToList()
             .AsReadOnly();
     }
-
-    private void ApplyFeatureSelection(
-        IEnumerable<Feature> selectedFeatures,
-        DateTimeOffset effectiveAt)
+    private (
+    PricingPreview Preview,
+    List<SubscriptionItem> NewItems,
+    List<SubscriptionItem> RemovedItems
+) BuildPricingPlan(
+    IEnumerable<Feature> selectedFeatures,
+    DateTimeOffset effectiveAt)
     {
         ArgumentNullException.ThrowIfNull(selectedFeatures);
 
@@ -298,12 +325,25 @@ public class Subscription : AuditableEntity, ITenantEntity
             .Where(item => item.IsActive)
             .ToDictionary(item => item.FeatureId);
 
+        var previewItems = new List<PricingPreviewItem>();
+
         var newItems = new List<SubscriptionItem>();
 
         foreach (var feature in features)
         {
-            if (activeItems.ContainsKey(feature.Id))
+            if (activeItems.TryGetValue(
+                feature.Id,
+                out var existingItem))
             {
+                previewItems.Add(
+                    new PricingPreviewItem(
+                        feature.Id,
+                        existingItem.FeaturePriceId,
+                        feature.Code,
+                        feature.Name,
+                        existingItem.UnitPrice,
+                        FeatureChangeType.Retained));
+
                 continue;
             }
 
@@ -318,44 +358,67 @@ public class Subscription : AuditableEntity, ITenantEntity
                     $"No valid price is available for {feature.Name}.");
             }
 
-            var item = new SubscriptionItem(
+            var newItem = new SubscriptionItem(
                 TenantId,
                 Id,
                 feature,
                 price,
                 effectiveAt);
 
-            newItems.Add(item);
-        }
+            newItems.Add(newItem);
 
-        var retainedAmount = activeItems.Values
-            .Where(item => selectedIds.Contains(item.FeatureId))
-            .Sum(item => item.UnitPrice);
-
-        var newAmount = newItems.Sum(item => item.UnitPrice);
-
-        var calculatedTotal = retainedAmount + newAmount;
-
-        if (calculatedTotal > 9999999999.99m)
-        {
-            throw new InvalidOperationException(
-                "Subscription amount exceeds the supported maximum.");
+            previewItems.Add(
+                new PricingPreviewItem(
+                    feature.Id,
+                    price.Id,
+                    feature.Code,
+                    feature.Name,
+                    price.Amount,
+                    FeatureChangeType.Added));
         }
 
         var removedItems = activeItems.Values
             .Where(item => !selectedIds.Contains(item.FeatureId))
             .ToList();
 
-        foreach (var item in removedItems)
+        foreach (var removedItem in removedItems)
+        {
+            previewItems.Add(
+                new PricingPreviewItem(
+                    removedItem.FeatureId,
+                    removedItem.FeaturePriceId,
+                    removedItem.Feature.Code,
+                    removedItem.Feature.Name,
+                    removedItem.UnitPrice,
+                    FeatureChangeType.Removed));
+        }
+
+        var preview = new PricingPreview(
+            TotalAmount,
+            Currency,
+            BillingCycle,
+            effectiveAt,
+            previewItems);
+
+        return (preview, newItems, removedItems);
+    }
+    private void ApplyFeatureSelection(
+    IEnumerable<Feature> selectedFeatures,
+    DateTimeOffset effectiveAt)
+    {
+        var plan = BuildPricingPlan(
+            selectedFeatures,
+            effectiveAt);
+
+        foreach (var item in plan.RemovedItems)
         {
             item.Deactivate(effectiveAt);
         }
 
-        _items.AddRange(newItems);
+        _items.AddRange(plan.NewItems);
 
-        TotalAmount = calculatedTotal;
+        TotalAmount = plan.Preview.NewAmount;
     }
-
     private static void ValidateFeatureSelection(
         IReadOnlyCollection<Feature> features)
     {

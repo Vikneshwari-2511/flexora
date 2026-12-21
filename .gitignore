@@ -1,0 +1,91 @@
+# ==========================================
+# FLEXORA by AGAM
+# ==========================================
+
+# .NET Build Outputs
+[Bb]in/
+[Oo]bj/
+artifacts/
+publish/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.rsuser
+
+# VS Code
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Angular / Node.js
+node_modules/
+dist/
+.angular/
+.angular-cache/
+.cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment Variables
+.env
+.env.*
+!.env.example
+
+# Local Configuration
+appsettings.Local.json
+appsettings.*.Local.json
+appsettings.Secrets.json
+
+# Security & Certificates
+*.pfx
+*.p12
+*.pem
+*.key
+*.crt
+secrets.json
+
+# Database Backups
+*.bak
+*.dump
+*.backup
+
+# Testing & Code Coverage
+TestResults/
+coverage/
+coverage-report/
+playwright-report/
+test-results/
+*.trx
+*.coverage
+*.coveragexml
+
+# Logs
+logs/
+*.log
+
+# Temporary Files
+*.tmp
+*.temp
+*.swp
+*.swo
+tmp/
+temp/
+
+# Operating System
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# JetBrains IDE
+.idea/
+*.DotSettings.user
+
+# Local Storage
+uploads/
+local-storage/

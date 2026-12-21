@@ -108,13 +108,12 @@ public sealed class BusinessProfileConfiguration
     private static void ConfigureSocialLinks(
         EntityTypeBuilder<BusinessProfile> builder)
     {
-        builder.Property(profile => profile.SocialLinks)
+        builder.Property(profile => profile.SocialLinks!)
             .HasColumnName("social_links")
             .HasColumnType("jsonb")
             .HasConversion(new SocialLinksConverter())
             .IsRequired(false);
     }
-
     private static void ConfigureWorkingHours(
         EntityTypeBuilder<BusinessProfile> builder)
     {

@@ -1,0 +1,226 @@
+﻿using System.Net.Mail;
+using System.Text.RegularExpressions;
+using Flexora.Domain.Common;
+using Flexora.Domain.Entities.Tenants;
+using Flexora.Domain.Interfaces;
+using Flexora.Domain.ValueObjects;
+
+namespace Flexora.Domain.Entities.Businesses;
+
+public class BusinessProfile : AuditableEntity, ITenantEntity
+{
+    public Guid TenantId { get; private set; }
+
+    public Guid BusinessCategoryId { get; private set; }
+
+    public string? Description { get; private set; }
+
+    public string? Email { get; private set; }
+
+    public string? Phone { get; private set; }
+
+    public string? WhatsAppNumber { get; private set; }
+
+    public Guid? LogoMediaId { get; private set; }
+
+    public string TimeZone { get; private set; } = "Asia/Kolkata";
+
+    public BusinessAddress? Address { get; private set; }
+
+    public SocialLinks? SocialLinks { get; private set; }
+
+    private readonly List<WorkingHours> _workingHours = new();
+
+    public IReadOnlyCollection<WorkingHours> WorkingHours
+        => _workingHours.AsReadOnly();
+
+    public Tenant Tenant { get; private set; } = null!;
+
+    public BusinessCategory BusinessCategory
+    { get; private set; } = null!;
+
+    private BusinessProfile()
+    {
+    }
+
+    public BusinessProfile(
+        Guid tenantId,
+        Guid businessCategoryId)
+    {
+        if (tenantId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Tenant ID is required.",
+                nameof(tenantId));
+        }
+
+        TenantId = tenantId;
+
+        ChangeCategory(businessCategoryId);
+    }
+
+    public void ChangeCategory(Guid businessCategoryId)
+    {
+        if (businessCategoryId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Business category ID is required.",
+                nameof(businessCategoryId));
+        }
+
+        BusinessCategoryId = businessCategoryId;
+    }
+
+    public void UpdateDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            Description = null;
+            return;
+        }
+
+        description = description.Trim();
+
+        if (description.Length > 2000)
+        {
+            throw new ArgumentException(
+                "Description cannot exceed 2000 characters.",
+                nameof(description));
+        }
+
+        Description = description;
+    }
+
+    public void UpdateContactInformation(
+        string? email,
+        string? phone,
+        string? whatsAppNumber)
+    {
+        var validatedEmail = ValidateEmail(email);
+        var validatedPhone = ValidatePhone(phone);
+        var validatedWhatsApp = ValidatePhone(whatsAppNumber);
+
+        Email = validatedEmail;
+        Phone = validatedPhone;
+        WhatsAppNumber = validatedWhatsApp;
+    }
+
+    public void UpdateAddress(BusinessAddress? address)
+    {
+        Address = address;
+    }
+
+    public void UpdateSocialLinks(SocialLinks? socialLinks)
+    {
+        SocialLinks = socialLinks;
+    }
+
+    public void UpdateLogo(Guid mediaId)
+    {
+        if (mediaId == Guid.Empty)
+        {
+            throw new ArgumentException(
+                "Media ID is required.",
+                nameof(mediaId));
+        }
+
+        LogoMediaId = mediaId;
+    }
+
+    public void RemoveLogo()
+    {
+        LogoMediaId = null;
+    }
+
+    public void UpdateTimeZone(string timeZone)
+    {
+        if (string.IsNullOrWhiteSpace(timeZone))
+        {
+            throw new ArgumentException(
+                "Time zone is required.",
+                nameof(timeZone));
+        }
+
+        timeZone = timeZone.Trim();
+
+        if (timeZone.Length > 64 ||
+            !TimeZoneInfo.TryFindSystemTimeZoneById(
+                timeZone, out _))
+        {
+            throw new ArgumentException(
+                "Invalid time zone.",
+                nameof(timeZone));
+        }
+
+        TimeZone = timeZone;
+    }
+
+    public void SetWorkingHours(
+        IEnumerable<WorkingHours> workingHours)
+    {
+        ArgumentNullException.ThrowIfNull(workingHours);
+
+        var hours = workingHours.ToList();
+
+        if (hours.Any(hour => hour is null))
+        {
+            throw new ArgumentException(
+                "Working hours cannot contain null entries.",
+                nameof(workingHours));
+        }
+
+        if (hours.GroupBy(hour => hour.Day)
+            .Any(group => group.Count() > 1))
+        {
+            throw new ArgumentException(
+                "Duplicate working days are not allowed.",
+                nameof(workingHours));
+        }
+
+        _workingHours.Clear();
+        _workingHours.AddRange(hours);
+    }
+
+    private static string? ValidateEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return null;
+        }
+
+        email = email.Trim();
+
+        if (email.Length > 254 ||
+            !MailAddress.TryCreate(email, out var address) ||
+            !string.Equals(
+                address.Address,
+                email,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                "Invalid email address.",
+                nameof(email));
+        }
+
+        return email;
+    }
+
+    private static string? ValidatePhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone))
+        {
+            return null;
+        }
+
+        phone = phone.Trim();
+
+        if (!Regex.IsMatch(phone, @"^\+?[0-9]{7,15}$"))
+        {
+            throw new ArgumentException(
+                "Phone number must contain 7 to 15 digits.",
+                nameof(phone));
+        }
+
+        return phone;
+    }
+}

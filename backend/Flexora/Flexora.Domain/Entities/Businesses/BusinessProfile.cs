@@ -29,7 +29,7 @@ public class BusinessProfile : AuditableEntity, ITenantEntity
 
     public SocialLinks? SocialLinks { get; private set; }
 
-    private readonly List<WorkingHours> _workingHours = new();
+    private List<WorkingHours> _workingHours = new();
 
     public IReadOnlyCollection<WorkingHours> WorkingHours
         => _workingHours.AsReadOnly();

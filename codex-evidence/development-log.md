@@ -91,3 +91,53 @@ Pending developer verification.
 ### Git Commit
 
 Pending.
+
+## Day 01 — Tenant Domain Testing
+
+### Objective
+
+Verify tenant lifecycle and membership business rules
+using automated unit tests.
+
+### Testing Framework
+
+- xUnit
+- .NET 10
+- Visual Studio Test Explorer
+- .NET CLI
+
+### Test Results
+
+| Test Class | Passed | Failed |
+|---|---:|---:|
+| TenantTests | 26 | 0 |
+| TenantMemberTests | 13 | 0 |
+| Total | 39 | 0 |
+
+### Verification
+
+- All 39 tests passed.
+- Zero skipped tests.
+- CLI build succeeded.
+- CLI test duration: 2.5 seconds.
+- Verified through Visual Studio and .NET CLI.
+
+### Business Rules Verified
+
+- Tenant creation and validation
+- Business name normalization
+- Slug validation
+- Tenant lifecycle transitions
+- Duplicate membership prevention in memory
+- Role validation
+- Multiple tenant memberships
+
+### Evidence
+
+- [Visual Studio Test Explorer](./screenshots/D01-002-tenant-unit-tests.png)
+- [CLI Test Execution](./screenshots/D01-003-tenant-cli-tests.png)
+
+### Limitations
+
+Database-level tenant isolation and API authorization
+remain subject to integration testing.

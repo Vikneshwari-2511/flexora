@@ -24,7 +24,15 @@ public class Feature : AuditableEntity
 
     public IReadOnlyCollection<FeaturePrice> Prices
         => _prices.AsReadOnly();
+    private readonly List<FeatureDependency> _dependencies = new();
 
+    public IReadOnlyCollection<FeatureDependency> Dependencies
+        => _dependencies.AsReadOnly();
+
+    private readonly List<FeatureLimit> _limits = new();
+
+    public IReadOnlyCollection<FeatureLimit> Limits
+        => _limits.AsReadOnly();
     private Feature()
     {
     }
@@ -204,7 +212,44 @@ public class Feature : AuditableEntity
 
         _prices.Add(newPrice);
     }
+    public FeatureDependency AddDependency(
+    Guid requiredFeatureId)
+    {
+        if (_dependencies.Any(dependency =>
+            dependency.RequiredFeatureId == requiredFeatureId))
+        {
+            throw new InvalidOperationException(
+                "Feature dependency already exists.");
+        }
 
+        var dependency = new FeatureDependency(
+            Id,
+            requiredFeatureId);
+
+        _dependencies.Add(dependency);
+
+        return dependency;
+    }
+
+    public void RemoveDependency(Guid requiredFeatureId)
+    {
+        var dependency = _dependencies.SingleOrDefault(item =>
+            item.RequiredFeatureId == requiredFeatureId);
+
+        if (dependency is null)
+        {
+            throw new InvalidOperationException(
+                "Feature dependency does not exist.");
+        }
+
+        _dependencies.Remove(dependency);
+    }
+
+    public bool HasDependency(Guid requiredFeatureId)
+    {
+        return _dependencies.Any(dependency =>
+            dependency.RequiredFeatureId == requiredFeatureId);
+    }
     private void SetCode(string code)
     {
         if (string.IsNullOrWhiteSpace(code))
@@ -225,5 +270,65 @@ public class Feature : AuditableEntity
         }
 
         Code = code;
+    }
+    public FeatureLimit AddLimit(
+    string limitCode,
+    long limitValue,
+    FeatureLimitUnit unit)
+    {
+        var limit = new FeatureLimit(
+            Id,
+            limitCode,
+            limitValue,
+            unit);
+
+        if (_limits.Any(existing =>
+            existing.LimitCode == limit.LimitCode))
+        {
+            throw new InvalidOperationException(
+                "Feature limit already exists.");
+        }
+
+        _limits.Add(limit);
+
+        return limit;
+    }
+
+    public FeatureLimit? GetLimit(string limitCode)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(limitCode);
+
+        var normalizedCode = limitCode.Trim().ToUpperInvariant();
+
+        return _limits.SingleOrDefault(limit =>
+            limit.LimitCode == normalizedCode);
+    }
+
+    public void UpdateLimit(
+        string limitCode,
+        long limitValue)
+    {
+        var limit = GetLimit(limitCode);
+
+        if (limit is null)
+        {
+            throw new InvalidOperationException(
+                "Feature limit does not exist.");
+        }
+
+        limit.UpdateLimitValue(limitValue);
+    }
+
+    public void RemoveLimit(string limitCode)
+    {
+        var limit = GetLimit(limitCode);
+
+        if (limit is null)
+        {
+            throw new InvalidOperationException(
+                "Feature limit does not exist.");
+        }
+
+        _limits.Remove(limit);
     }
 }

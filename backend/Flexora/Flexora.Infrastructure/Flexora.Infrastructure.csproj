@@ -20,7 +20,6 @@
   <ItemGroup>
     <Folder Include="Storage\" />
     <Folder Include="Services\" />
-    <Folder Include="Persistence\Configurations\" />
     <Folder Include="Persistence\Interceptors\" />
     <Folder Include="Persistence\Migrations\" />
     <Folder Include="Persistence\Seed\" />

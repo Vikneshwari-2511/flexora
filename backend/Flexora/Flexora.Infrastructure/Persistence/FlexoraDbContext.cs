@@ -74,7 +74,7 @@ public sealed class FlexoraDbContext
     #endregion
 
     protected override void OnModelCreating(
-        ModelBuilder modelBuilder)
+    ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
@@ -82,8 +82,38 @@ public sealed class FlexoraDbContext
             typeof(FlexoraDbContext).Assembly);
 
         ApplyTenantQueryFilters(modelBuilder);
-    }
 
+        ConfigureTenantConcurrency(modelBuilder);
+    }
+    private static void ConfigureTenantConcurrency(
+    ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<TenantMember>()
+            .Property(entity => entity.TenantId)
+            .IsConcurrencyToken();
+
+        modelBuilder.Entity<BusinessProfile>()
+            .Property(entity => entity.TenantId)
+            .IsConcurrencyToken();
+
+        modelBuilder.Entity<Subscription>()
+            .Property(entity => entity.TenantId)
+            .IsConcurrencyToken();
+
+        modelBuilder.Entity<SubscriptionItem>()
+            .Property(entity => entity.TenantId)
+            .IsConcurrencyToken();
+
+        modelBuilder.Entity<SubscriptionHistory>()
+            .Property(entity => entity.TenantId)
+            .IsConcurrencyToken();
+
+        modelBuilder.Entity<BusinessProfile>()
+            .OwnsOne(profile => profile.Address)
+            .Property<Guid?>("TenantId")
+            .HasColumnName("tenant_id")
+            .IsConcurrencyToken();
+    }
     private void ApplyTenantQueryFilters(
         ModelBuilder modelBuilder)
     {

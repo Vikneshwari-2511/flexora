@@ -1,0 +1,107 @@
+<section class="wrap studio">
+  <div class="eyebrow"><i></i> Business dashboard</div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+    <button class="textlink" (click)="load()">Reload dashboard</button>
+  }
+  @if (busy()) {
+    <p role="status">Working…</p>
+  }
+  @if (creating()) {
+    <div class="split">
+      <div>
+        <h2>Tell us about <em>your business.</em></h2>
+        <p>
+          Choose a short address customers will recognise. You can preview your plan before
+          confirming.
+        </p>
+      </div>
+      <form class="panel" [formGroup]="form" (ngSubmit)="create()">
+        <label
+          >Business name<input
+            formControlName="name"
+            maxlength="150"
+            (input)="suggest()"
+            placeholder="Little Crumb"
+        /></label>
+        <label
+          >Business category<select formControlName="categoryId">
+            <option value="">Select a category</option>
+            @for (c of categories(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Website address<input formControlName="slug" maxlength="100" placeholder="little-crumb"
+        /></label>
+        <small>Use lowercase English letters, numbers and hyphens.</small>
+        <button class="btn" [disabled]="busy()">Create business →</button>
+        @if (active()) {
+          <button type="button" class="plain" (click)="creating.set(false)">Cancel</button>
+        }
+      </form>
+    </div>
+  } @else if (active(); as b) {
+    <div class="line">
+      <h2>{{ b.name }}</h2>
+      <button class="plain" [disabled]="busy()" (click)="creating.set(true); error.set('')">
+        + Add business
+      </button>
+    </div>
+    @if (businesses().length > 1) {
+      <select
+        aria-label="Switch business"
+        [value]="b.id"
+        [disabled]="busy()"
+        (change)="switch($any($event.target).value)"
+      >
+        @for (option of businesses(); track option.id) {
+          <option [value]="option.id" [selected]="option.id === b.id">{{ option.name }}</option>
+        }
+      </select>
+    }
+    @if (plan(); as p) {
+      <div class="plans">
+        <div class="panel">
+          <h3>Choose your features</h3>
+          <p class="note">Monthly catalogue prices · INR</p>
+          @for (f of features(); track f.code) {
+            <label class="line"
+              ><input
+                type="checkbox"
+                [disabled]="busy() || f.isBaseFeature || b.role !== 'Owner'"
+                [checked]="selected().includes(f.code)"
+                (change)="toggle(f.code)"
+              />{{ f.name }}<b>₹{{ f.monthlyPrice }}</b></label
+            >
+          }
+        </div>
+        <div class="panel summary">
+          <div class="eyebrow">Current plan · {{ p.status }}</div>
+          <h2>₹{{ p.totalAmount ?? 0 }}<small> / month</small></h2>
+          <p>{{ chosen().length }} features selected</p>
+          @if (notice()) {
+            <p role="status">{{ notice() }}</p>
+          }
+          @if (b.role === 'Owner') {
+            @if (quote(); as q) {
+              <div class="line">
+                New monthly total <b class="amount">₹{{ q.preview.newAmount }}</b>
+              </div>
+              <button class="btn" (click)="confirm()" [disabled]="busy()">
+                Confirm demo plan →
+              </button>
+            } @else {
+              <button class="btn" (click)="preview()" [disabled]="busy()">Preview price →</button>
+            }
+            <small
+              >Simulated billing. Add-ons preview pricing only. No real payment or external
+              services.</small
+            >
+          }
+        </div>
+      </div>
+    }
+  }
+</section>

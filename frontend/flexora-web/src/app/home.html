@@ -1,0 +1,90 @@
+<section class="hero wrap">
+  <div>
+    <div class="eyebrow"><i></i> For small businesses</div>
+    <h1>Your business.<br /><em>Your way.</em></h1>
+    <p>
+      Launch a website, showcase your work and manage enquiries from one place. Start at
+      <strong>₹199/month</strong> and add only what you need.
+    </p>
+    <div class="row">
+      <a class="btn" [routerLink]="target()">Build my website <span>→</span></a
+      ><a class="textlink" routerLink="/" fragment="pricing">Explore pricing ↓</a>
+    </div>
+  </div>
+  <img
+    class="shop"
+    src="shop.svg"
+    alt="Illustration of Little Crumb bakery with a striped green awning, breads and flowers"
+  />
+</section>
+<section class="tint" id="features">
+  <div class="wrap">
+    <div class="eyebrow"><i></i> Included in your website</div>
+    <h2>Start with the <em>essentials.</em></h2>
+    <div class="three">
+      <article>
+        <svg viewBox="0 0 32 32">
+          <rect x="2" y="5" width="28" height="22" rx="4" />
+          <path d="M2 12h28M7 9h1m3 0h1M8 18h13M8 22h8" />
+        </svg>
+        <h3>Business website</h3>
+        <p>Share your story, opening hours and WhatsApp link on a page of your own.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 32 32">
+          <rect x="4" y="4" width="24" height="24" rx="4" />
+          <circle cx="11" cy="11" r="3" />
+          <path d="m4 24 8-7 5 4 5-7 6 6" />
+        </svg>
+        <h3>Gallery & catalogue</h3>
+        <p>Show up to 10 photos and list five products or services with prices.</p>
+      </article>
+      <article>
+        <svg viewBox="0 0 32 32">
+          <path d="M7 5h18q4 0 4 4v11q0 4-4 4H14l-8 5v-5q-3 0-3-4V9q0-4 4-4zM9 12h14m-14 5h9" />
+        </svg>
+        <h3>Customer enquiries</h3>
+        <p>Keep questions together and track who needs a follow-up.</p>
+      </article>
+    </div>
+  </div>
+</section>
+<section id="pricing" class="wrap split">
+  <div>
+    <div class="eyebrow"><i></i> Pricing calculator</div>
+    <h2>Choose what<br />you <em>need.</em></h2>
+    <p>Try a monthly estimate. Your dashboard shows the current quote before you confirm.</p>
+    <p class="note">Demo pricing in INR. No real payments.</p>
+  </div>
+  <div class="panel">
+    <div class="line"><strong>Basic website</strong><b>₹199</b></div>
+    @for (extra of extras; track extra[0]) {
+      <label class="line"
+        ><input
+          type="checkbox"
+          [checked]="selected().includes($index)"
+          (change)="toggle($index)"
+        />{{ extra[0] }} <b>+ ₹{{ extra[1] }}</b></label
+      >
+    }
+    <div class="line" aria-live="polite">
+      Monthly estimate <b class="amount">₹{{ total() }}</b>
+    </div>
+    <a [routerLink]="target()" class="btn">Get started <span>→</span></a>
+  </div>
+</section>
+<section class="wrap" id="faq">
+  <h2>Common <em>questions.</em></h2>
+  <details>
+    <summary>Can I start with just a website?</summary>
+    <p>Yes. The ₹199 base plan includes a gallery, catalogue and enquiry inbox.</p>
+  </details>
+  <details>
+    <summary>What happens when I remove extended gallery?</summary>
+    <p>You keep your photos. Only the first 10 are shown publicly on the base plan.</p>
+  </details>
+  <details>
+    <summary>Will I be charged during this demo?</summary>
+    <p>No. Subscription changes are simulated. No card or payment is required.</p>
+  </details>
+</section>

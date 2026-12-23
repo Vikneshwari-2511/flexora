@@ -1,0 +1,28 @@
+<header>
+  <nav class="wrap">
+    <a class="brand" routerLink="/"><img src="mark.svg" alt="" />Flexora<small>by AGAM</small></a>
+    @if (router.url === '/' || router.url.startsWith('/#')) {
+      <div class="links">
+        <a routerLink="/" fragment="features">Features</a
+        ><a routerLink="/" fragment="pricing">Pricing</a><a routerLink="/" fragment="faq">FAQs</a>
+      </div>
+    }
+    <div class="actions">
+      @if (api.email()) {
+        <a routerLink="/dashboard">Dashboard</a
+        ><button class="plain" (click)="logout()">Log out</button>
+      } @else {
+        <a routerLink="/login">Log in</a
+        ><a class="btn" routerLink="/register">Get started <span>↗</span></a>
+      }
+    </div>
+  </nav>
+</header>
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+<main><router-outlet /></main>
+<footer class="wrap">
+  <a routerLink="/" class="brand"><img src="mark.svg" alt="" />Flexora</a
+  ><span>Made for small businesses · by AGAM</span>
+</footer>

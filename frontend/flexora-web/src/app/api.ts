@@ -25,6 +25,7 @@ export interface Feature {
 export class Api {
   private http = inject(HttpClient);
   email = signal('');
+  platformAdmin = signal(false);
   ready = signal(false);
   get<T>(path: string) {
     return firstValueFrom(this.http.get<T>('/api/v1/' + path));
@@ -40,8 +41,9 @@ export class Api {
   }
   private pending?: Promise<boolean>;
   session() {
-    return (this.pending ??= this.get<{ email: string }>('auth/me')
+    return (this.pending ??= this.get<{ email: string; platformAdmin?: boolean }>('auth/me')
       .then((r) => {
+        this.platformAdmin.set(r.platformAdmin === true);
         this.email.set(r.email);
         return true;
       })

@@ -12,7 +12,7 @@ namespace Flexora.API.Controllers;
 [ApiController, Route("api/v1/auth")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AuthController(UserManager<ApplicationUser> users,
-    SignInManager<ApplicationUser> sessions, IAntiforgery csrf) : ControllerBase
+    SignInManager<ApplicationUser> sessions, IAntiforgery csrf, IConfiguration config) : ControllerBase
 {
     public class Credentials
     {
@@ -62,7 +62,7 @@ public sealed class AuthController(UserManager<ApplicationUser> users,
     }
 
     [Authorize, HttpGet("me")]
-    public IActionResult Me() => Ok(new { userId = users.GetUserId(User), email = User.Identity!.Name });
+    public IActionResult Me() => Ok(new { userId = users.GetUserId(User), email = User.Identity!.Name, platformAdmin = PlatformController.Allowed(User, config) });
 
     [Authorize, HttpPost("logout")]
     public async Task<IActionResult> Logout()

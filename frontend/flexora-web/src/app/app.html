@@ -10,6 +10,7 @@
       }
       <div class="actions">
         @if (api.email()) {
+          @if (api.platformAdmin()) { <a routerLink="/platform">Admin</a> }
           <a routerLink="/dashboard">Dashboard</a
           ><button class="plain" (click)="logout()">Log out</button>
         } @else {

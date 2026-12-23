@@ -183,3 +183,29 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await button('Remove logo').click();
   await expect(button('Remove logo')).toHaveCount(0);
 });
+
+test('platform controls with simulated admin responses', async ({ page }) => {
+  let status = 'Active';
+  await page.route('**/api/v1/auth/me', r => r.fulfill({ json: { email: 'admin@example.com', platformAdmin: true } }));
+  await page.route('**/api/v1/auth/csrf', r => r.fulfill({ json: { token: 'mock' } }));
+  await page.route('**/api/v1/platform**', r => {
+    if (r.request().method() === 'POST') {
+      status = r.request().url().endsWith('/suspend') ? 'Suspended' : 'Active';
+      return r.fulfill({ status: 204 });
+    }
+    return r.fulfill({ json: {
+      users: 3, total: 1, plans: 1, monthly: 199, usage: [{ name: 'Website', count: 1 }],
+      businesses: [{ id: 'demo', name: 'Demo Bakery', slug: 'demo', status }]
+    } });
+  });
+  await page.goto('/platform');
+  await expect(page.getByText('₹199')).toBeVisible();
+  page.once('dialog', d => d.dismiss());
+  await page.getByRole('button', { name: 'Suspend' }).click();
+  expect(status).toBe('Active');
+  page.on('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Suspend' }).click();
+  await expect(page.getByText('Suspended', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reactivate' }).click();
+  await expect(page.getByText('Active', { exact: true })).toBeVisible();
+});

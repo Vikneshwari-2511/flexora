@@ -44,7 +44,7 @@ public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess acces
         if (!plan.Enabled) return NotFound();
 
         // Only the verified public site determines the destination. No membership is granted.
-        current.BindPublicEnquiry(profile.TenantId, profile.Tenant.Slug);
+        current.BindWithoutMembership(profile.TenantId, profile.Tenant.Slug);
         CatalogueItem? item = null;
         if (input.ItemId is Guid itemId)
         {

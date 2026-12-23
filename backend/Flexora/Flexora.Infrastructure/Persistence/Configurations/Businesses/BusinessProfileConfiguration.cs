@@ -1,4 +1,4 @@
-using Flexora.Domain.Entities.Businesses;
+﻿using Flexora.Domain.Entities.Businesses;
 using Flexora.Domain.ValueObjects;
 using Flexora.Infrastructure.Persistence.Comparers;
 using Flexora.Infrastructure.Persistence.Configurations.Common;
@@ -43,6 +43,10 @@ public sealed class BusinessProfileConfiguration
             .HasColumnName("business_category_id")
             .HasColumnType("uuid")
             .IsRequired();
+
+        builder.Property(profile => profile.IsPublished)
+            .HasColumnName("is_published")
+            .HasDefaultValue(false);
 
         builder.Property(profile => profile.Description)
             .HasColumnName("description")

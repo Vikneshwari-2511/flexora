@@ -17,7 +17,7 @@ namespace Flexora.API.Controllers;
 [ApiController, Authorize, Route("api/v1/subscriptions")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserService user,
-    CurrentTenantService current, IDataProtectionProvider protection) : ControllerBase
+    CurrentTenantService current, WebsiteAccess website, IDataProtectionProvider protection) : ControllerBase
 {
     private readonly ITimeLimitedDataProtector quotes =
         protection.CreateProtector("Flexora.MonthlyQuote.v1").ToTimeLimitedDataProtector();
@@ -52,18 +52,6 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
         }));
     }
 
-    private async Task<bool> BindAsync(Guid id, CancellationToken ct)
-    {
-        var userId = user.GetRequiredUserId();
-        var member = await db.TenantMembers.IgnoreQueryFilters()
-            .Where(m => m.TenantId == id && m.UserId == userId && m.IsActive &&
-                m.Tenant.Status == TenantStatus.Active)
-            .Select(m => new { m.Role, m.Tenant.Slug }).SingleOrDefaultAsync(ct);
-        if (member is null) return false;
-        current.Bind(id, member.Slug, member.Role);
-        return true;
-    }
-
     private Task<Subscription?> LoadAsync(CancellationToken ct) =>
         db.Subscriptions.Include(s => s.Items).ThenInclude(i => i.Feature).ThenInclude(f => f.Dependencies)
             .Include(s => s.Items).ThenInclude(i => i.Feature).ThenInclude(f => f.Limits)
@@ -72,7 +60,7 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> Get(Guid id, CancellationToken ct)
     {
-        if (!await BindAsync(id, ct)) return NotFound();
+        if (!await website.BindMemberAsync(id, ct)) return NotFound();
         var tenant = await db.Tenants.SingleAsync(ct);
         var sub = await LoadAsync(ct);
         if (sub is null) return Ok(new { status = "None", enabled = Array.Empty<string>() });
@@ -96,7 +84,7 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
 
     private async Task<IActionResult> Calculate(Guid id, Selection request, string? token, CancellationToken ct)
     {
-        if (!await BindAsync(id, ct)) return NotFound();
+        if (!await website.BindMemberAsync(id, ct)) return NotFound();
         if (current.Role != TenantRole.Owner) return Forbid();
         if (request.Codes.Any(string.IsNullOrWhiteSpace)) return BadRequest();
         var codes = request.Codes.Select(c => c.Trim().ToUpperInvariant()).ToHashSet();

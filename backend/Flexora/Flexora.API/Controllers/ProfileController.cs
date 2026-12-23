@@ -1,0 +1,86 @@
+using Flexora.Application.Features;
+using Flexora.Domain.Entities.Businesses;
+using Flexora.Domain.Enums;
+using Flexora.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Flexora.API.Controllers;
+
+[ApiController, Authorize, Route("api/v1/business/{id:guid}/profile")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class ProfileController(FlexoraDbContext db, WebsiteAccess access,
+    CurrentTenantService current) : ControllerBase
+{
+    private async Task<BusinessProfile?> OwnerProfile(Guid id, CancellationToken ct)
+    {
+        if (!await access.BindMemberAsync(id, ct) || current.Role != TenantRole.Owner) return null;
+        return await db.BusinessProfiles.Include(p => p.Tenant).Include(p => p.BusinessCategory)
+            .SingleOrDefaultAsync(ct);
+    }
+
+    private static object PublicFields(BusinessProfile p) => new
+    {
+        p.Tenant.Name, p.Tenant.Slug, category = p.BusinessCategory.Name,
+        p.Description, p.Email, p.Phone, p.WhatsAppNumber,
+        whatsAppUrl = p.WhatsAppNumber is string number ? "https://wa.me/" + number.TrimStart('+') : null,
+        p.Address, p.SocialLinks, p.TimeZone, p.WorkingHours
+    };
+
+    [HttpGet]
+    public async Task<IActionResult> Preview(Guid id, CancellationToken ct)
+    {
+        var profile = await OwnerProfile(id, ct);
+        if (profile is null) return NotFound();
+        return Ok(new { profile.IsPublished, categoryId = profile.BusinessCategoryId,
+            websiteEnabled = await access.CanPublishAsync(profile.Tenant, ct), content = PublicFields(profile) });
+    }
+
+    [HttpPut]
+    public async Task<IActionResult> Replace(Guid id, ProfileInput input, CancellationToken ct)
+    {
+        var profile = await OwnerProfile(id, ct);
+        if (profile is null) return NotFound();
+        if (!await access.CanPublishAsync(profile.Tenant, ct)) return Forbid();
+        if (!await db.BusinessCategories.AnyAsync(c => c.Id == input.CategoryId && c.IsActive, ct))
+            return BadRequest(new { error = "Invalid category" });
+        try { input.Apply(profile); }
+        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+        await db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
+    [HttpPost("publish")]
+    public async Task<IActionResult> Publish(Guid id, CancellationToken ct)
+    {
+        var profile = await OwnerProfile(id, ct);
+        if (profile is null) return NotFound();
+        if (!await access.CanPublishAsync(profile.Tenant, ct)) return Forbid();
+        profile.Publish();
+        await db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
+    [HttpPost("unpublish")]
+    public async Task<IActionResult> Unpublish(Guid id, CancellationToken ct)
+    {
+        var profile = await OwnerProfile(id, ct);
+        if (profile is null) return NotFound();
+        profile.Unpublish();
+        await db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
+    [AllowAnonymous, HttpGet("~/api/v1/public/{slug}")]
+    public async Task<IActionResult> Website(string slug, CancellationToken ct)
+    {
+        var key = slug.ToLowerInvariant();
+        var profile = await db.BusinessProfiles.AsNoTracking().IgnoreQueryFilters()
+            .Include(p => p.Tenant).Include(p => p.BusinessCategory)
+            .SingleOrDefaultAsync(p => p.IsPublished && p.Tenant.Slug == key &&
+                p.Tenant.Status == TenantStatus.Active, ct);
+        if (profile is null || !await access.CanPublishAsync(profile.Tenant, ct)) return NotFound();
+        return Ok(PublicFields(profile));
+    }
+}

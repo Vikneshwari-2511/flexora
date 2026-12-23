@@ -10,6 +10,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<CurrentTenantService>();
+builder.Services.AddScoped<WebsiteAccess>();
 builder.Services.AddScoped<ICurrentTenantService>(s => s.GetRequiredService<CurrentTenantService>());
 builder.Services.AddScoped<TenantValidationInterceptor>();
 builder.Services.AddScoped<AuditInterceptor>();

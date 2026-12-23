@@ -109,6 +109,52 @@ public sealed class BrowserTests
         await Check(199, 10);
     }
 
+    private static async Task VerifyWebsite(HttpClient owner, HttpClient other, HttpClient visitor,
+        FlexoraDbContext db, Guid id, string slug, Guid categoryId, string login)
+    {
+        var path = $"{Business}/{id}/profile";
+        var site = "/api/v1/public/" + slug;
+        var data = new
+        {
+            name = "Chennai Studio", categoryId, description = "வணக்கம்", email = "hello@example.com",
+            phone = "+919000000001", whatsAppNumber = "+919000000002",
+            address = new { city = "Chennai", country = "India" },
+            socialLinks = new { instagram = "https://instagram.com/example" },
+            timeZone = "Asia/Kolkata",
+            workingHours = new[] { new { day = 1, openingTime = "09:00:00", closingTime = "17:00:00" } }
+        };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync(path, data)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync(path + "/publish", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PutAsJsonAsync(path, data)).StatusCode);
+        var invalid = new { name = "Rejected", categoryId, data.timeZone, data.workingHours,
+            socialLinks = new { website = "http://example.com" } };
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(path, invalid)).StatusCode);
+        var preview = await owner.GetFromJsonAsync<JsonElement>(path);
+        Assert.False(preview.GetProperty("isPublished").GetBoolean());
+        Assert.Equal("Chennai Studio", preview.GetProperty("content").GetProperty("name").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
+        var page = await visitor.GetFromJsonAsync<JsonElement>(site);
+        Assert.Equal("வணக்கம்", page.GetProperty("description").GetString());
+        Assert.Equal("Chennai", page.GetProperty("address").GetProperty("city").GetString());
+        Assert.Equal("https://wa.me/919000000002", page.GetProperty("whatsAppUrl").GetString());
+        Assert.Equal("https://instagram.com/example", page.GetProperty("socialLinks").GetProperty("instagram").GetString());
+        Assert.Equal(1, page.GetProperty("workingHours").GetArrayLength());
+        Assert.DoesNotContain(login, page.GetRawText());
+        Assert.DoesNotContain(id.ToString(), page.GetRawText());
+        Assert.False(page.TryGetProperty("subscription", out _));
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/unpublish", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
+        await db.Subscriptions.IgnoreQueryFilters().Where(s => s.TenantId == id)
+            .ExecuteUpdateAsync(x => x.SetProperty(s => s.Status, SubscriptionStatus.Paused));
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PutAsJsonAsync(path, data)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/unpublish", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync(path + "/publish", null)).StatusCode);
+    }
+
     [PostgresTests.LocalPostgresFact]
     public async Task SessionsEnforceCsrfAndMembership()
     {
@@ -147,7 +193,10 @@ public sealed class BrowserTests
             Assert.Empty(await other.GetFromJsonAsync<JsonElement[]>(Business) ?? throw new InvalidOperationException());
             Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsJsonAsync(Business, request)).StatusCode);
             var id = result.GetProperty("id").GetGuid();
+            using var visitor = factory.CreateClient(options);
+            Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync($"{Business}/{id}/profile/publish", null)).StatusCode);
             await VerifySubscriptions(owner, other, id, db);
+            await VerifyWebsite(owner, other, visitor, db, id, slug, category.Id, email);
             Assert.Equal(3, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, false));

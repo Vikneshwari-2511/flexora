@@ -98,6 +98,12 @@ namespace Flexora.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
+                    b.Property<bool>("IsPublished")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_published");
+
                     b.Property<Guid?>("LogoMediaId")
                         .HasColumnType("uuid")
                         .HasColumnName("logo_media_id");

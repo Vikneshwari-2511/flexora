@@ -1,0 +1,34 @@
+using Flexora.Application.Common.Interfaces;
+using Flexora.Domain.Constants;
+using Flexora.Domain.Entities.Tenants;
+using Flexora.Domain.Enums;
+using Flexora.Domain.Services;
+using Flexora.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+public sealed class WebsiteAccess(FlexoraDbContext db, CurrentTenantService current, ICurrentUserService user)
+{
+    public async Task<bool> BindMemberAsync(Guid id, CancellationToken ct)
+    {
+        var userId = user.GetRequiredUserId();
+        var member = await db.TenantMembers.IgnoreQueryFilters()
+            .Where(m => m.TenantId == id && m.UserId == userId && m.IsActive &&
+                m.Tenant.Status == TenantStatus.Active)
+            .Select(m => new { m.Role, m.Tenant.Slug }).SingleOrDefaultAsync(ct);
+        if (member is null) return false;
+        current.Bind(id, member.Slug, member.Role);
+        return true;
+    }
+
+    public async Task<bool> CanPublishAsync(Tenant tenant, CancellationToken ct)
+    {
+        // Public requests have no membership. Never bind a public visitor as a tenant user.
+        var query = db.Subscriptions.AsNoTracking();
+        if (!current.HasTenant) query = query.IgnoreQueryFilters();
+        var subscription = await query.Where(s => s.TenantId == tenant.Id)
+            .Include(s => s.Items).ThenInclude(i => i.Feature).ThenInclude(f => f.Dependencies)
+            .SingleOrDefaultAsync(ct);
+        return subscription != null && new FeatureEntitlementService()
+            .HasFeatureAccess(tenant, subscription, FeatureCodes.Website);
+    }
+}

@@ -13,6 +13,12 @@ public class BusinessProfile : AuditableEntity, ITenantEntity
 
     public Guid BusinessCategoryId { get; private set; }
 
+    public bool IsPublished { get; private set; }
+
+    public void Publish() => IsPublished = true;
+
+    public void Unpublish() => IsPublished = false;
+
     public string? Description { get; private set; }
 
     public string? Email { get; private set; }

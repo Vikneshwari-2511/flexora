@@ -201,6 +201,28 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.NoContent, (await visitor.PostAsJsonAsync(submit, question)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(inbox)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(inbox)).StatusCode);
+        var exports = $"{Business}/{id}/profile/export/";
+        foreach (var file in new[] { "profile.json", "catalogue.csv", "enquiries.csv" })
+        {
+            Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(exports + file)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(exports + file)).StatusCode);
+            using var download = await owner.GetAsync(exports + file);
+            download.EnsureSuccessStatusCode();
+            Assert.True(download.Headers.CacheControl?.NoStore);
+            Assert.Equal("attachment", download.Content.Headers.ContentDisposition?.DispositionType);
+        }
+        var exported = await owner.GetFromJsonAsync<JsonElement>(exports + "profile.json");
+        Assert.Equal(slug, exported.GetProperty("content").GetProperty("slug").GetString());
+        var products = await owner.GetStringAsync(exports + "catalogue.csv");
+        Assert.Contains("Cake", products);
+        Assert.Contains("499.5", products);
+        var leads = await owner.GetStringAsync(exports + "enquiries.csv");
+        Assert.Contains("வணக்கம்", leads);
+        Assert.Contains("guest@example.com", leads);
+        Assert.Contains("'+919000000000", leads);
+        var otherId = Assert.Single((await other.GetFromJsonAsync<JsonElement[]>(Business))!).GetProperty("id").GetGuid();
+        var empty = await other.GetStringAsync($"{Business}/{otherId}/profile/export/enquiries.csv");
+        Assert.Single(empty.Split('\n', StringSplitOptions.RemoveEmptyEntries));
         var saved = await owner.GetFromJsonAsync<JsonElement>(inbox + "?status=New");
         Assert.Equal(2, saved.GetProperty("total").GetInt32());
         var product = saved.GetProperty("items").EnumerateArray().Single(e => e.GetProperty("itemName").GetString() == "Cake");

@@ -28,6 +28,9 @@ export class Api {
   email = signal('');
   platformAdmin = signal(false);
   ready = signal(false);
+  download(path: string) {
+    return firstValueFrom(this.http.get('/api/v1/' + path, { responseType: 'blob' }));
+  }
   get<T>(path: string) {
     return firstValueFrom(this.http.get<T>('/api/v1/' + path));
   }

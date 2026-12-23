@@ -34,6 +34,7 @@ export class Workspace {
     'Enquiries',
     'Website',
     'Subscription',
+    'Export data',
   ];
   tab = signal('Overview');
   profile = signal<Profile | null>(null);
@@ -106,6 +107,20 @@ export class Workspace {
     return this.run(async () => {
       await this.refresh();
       await this.messages(1, '');
+    });
+  }
+  download(file: string) {
+    const business = this.business();
+    void this.run(async () => {
+      const data = await this.api.download('business/' + business.id + '/profile/export/' + file);
+      const type = file.endsWith('.json') ? 'application/json' : 'text/csv';
+      if (!data.size || !data.type.startsWith(type)) throw new Error('Unexpected export response');
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
     });
   }
   go(tab: string) {

@@ -183,6 +183,21 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await expect(visitor.getByText('Website unavailable')).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Current plan · Cancelled/)).toBeVisible();
+  await button('Export data').click();
+  for (const filename of ['profile.json', 'catalogue.csv', 'enquiries.csv']) {
+    const pending = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download ' + filename }).click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toBe(filename);
+    expect(await download.failure()).toBeNull();
+    const chunks: Buffer[] = [];
+    for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+    const text = Buffer.concat(chunks).toString('utf8');
+    if (filename === 'profile.json') expect(JSON.parse(text).content.slug).toBe(slug);
+    if (filename === 'catalogue.csv') expect(text).toContain('PriceINR');
+    if (filename === 'enquiries.csv') expect(text).toContain('Is pickup available?');
+  }
+  await button('Subscription').click();
   await page.getByRole('button', { name: /Preview price/ }).click();
   await button('Confirm re-subscription').click();
   await expect(page.getByText(/Plan saved/)).toBeVisible();

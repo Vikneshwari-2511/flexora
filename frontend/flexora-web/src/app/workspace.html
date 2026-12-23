@@ -33,8 +33,21 @@
       <progress aria-label="Loading"></progress>
     }
     <div [hidden]="tab() !== 'Subscription'"><ng-content /></div>
+    @if (tab() === 'Export data' && business().role === 'Owner') {
+      <div class="panel">
+        <h3>Download your business records</h3>
+        <p>Keep these files private. Enquiries include customer contact details.</p>
+        @for (file of ['profile.json', 'catalogue.csv', 'enquiries.csv']; track file) {
+          <p>
+            <button class="btn" [disabled]="busy()" (click)="download(file)">Download {{ file }}</button>
+          </p>
+        }
+        <small>Includes all saved records, even after cancellation. Images are referenced, not bundled.
+          CSV values that could be read as formulas start with an apostrophe.</small>
+      </div>
+    }
     @if (profile(); as p) {
-      @if (!p.websiteEnabled && tab() !== 'Subscription') {
+      @if (!p.websiteEnabled && tab() !== 'Subscription' && tab() !== 'Export data') {
         <p class="box">
           Website access is inactive.
           <button class="plain" (click)="go('Subscription')">View subscription</button>

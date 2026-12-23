@@ -1,0 +1,331 @@
+<div class="workspace">
+  <aside aria-label="Business tools">
+    @for (t of tabs; track t) {
+      @if (business().role === 'Owner' || t === 'Subscription') {
+        <button
+          [disabled]="busy()"
+          [class.chosen]="tab() === t"
+          [attr.aria-current]="tab() === t ? 'page' : null"
+          (click)="go(t)"
+        >
+          {{ t }}
+        </button>
+      }
+    }
+  </aside>
+  <div class="desk">
+    <div class="toolbar">
+      <h3>{{ tab() }}</h3>
+      @if (profile(); as p) {
+        <span class="pill" [class.active]="live()">{{
+          live() ? 'Published' : p.isPublished ? 'Offline' : 'Draft'
+        }}</span>
+      }
+    </div>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <button class="plain" (click)="reload()">Refresh data</button>
+    }
+    @if (notice()) {
+      <p role="status">{{ notice() }}</p>
+    }
+    @if (busy()) {
+      <progress aria-label="Loading"></progress>
+    }
+    <div [hidden]="tab() !== 'Subscription'"><ng-content /></div>
+    @if (profile(); as p) {
+      @if (!p.websiteEnabled && tab() !== 'Subscription') {
+        <p class="box">
+          Website access is inactive.
+          <button class="plain" (click)="go('Subscription')">View subscription</button>
+        </p>
+      }
+      @switch (tab()) {
+        @case ('Overview') {
+          <div class="welcome">
+            <div>
+              <div class="eyebrow">{{ p.content.category }}</div>
+              <h3>{{ live() ? 'Your website is live.' : 'Get ready to publish.' }}</h3>
+              <p>
+                {{
+                  live()
+                    ? 'Review your site and keep your details up to date.'
+                    : 'Check your business details, photos and catalogue before sharing.'
+                }}
+              </p>
+              <button class="btn" (click)="go('Website')">Preview website →</button>
+            </div>
+            <img src="shop.svg" alt="" />
+          </div>
+          <div class="metrics">
+            <button class="box" (click)="go('Catalogue')">
+              Catalogue items<strong
+                >{{ catalogue().items.length }} / {{ catalogue().limit }}</strong
+              >
+            </button>
+            <button class="box" (click)="go('Media')">
+              Gallery images<strong>{{ p.gallery.length }} / {{ p.galleryLimit }}</strong>
+            </button>
+            <button class="box" (click)="go('Enquiries')">
+              Enquiries<strong>{{ inbox().total }}</strong>
+            </button>
+          </div>
+          <div class="box">
+            <div class="toolbar">
+              <h4>Latest enquiries</h4>
+              <button class="plain" (click)="go('Enquiries')">Open inbox →</button>
+            </div>
+            @for (e of inbox().items.slice(0, 3); track e.id) {
+              <div class="line">
+                {{ e.name }} · {{ e.itemName || 'General' }}<b>{{ e.status }}</b>
+              </div>
+            } @empty {
+              <p>Customer questions will appear here.</p>
+            }
+          </div>
+        }
+        @case ('Business profile') {
+          <app-editor
+            [profile]="p"
+            [categories]="categories()"
+            [busy]="busy()"
+            (save)="save($event)"
+          />
+        }
+        @case ('Media') {
+          <div class="box">
+            <h4>Business logo</h4>
+            <p class="note">JPEG, PNG or WebP · 5 MiB maximum · up to 12 megapixels</p>
+            @if (p.content.logoUrl) {
+              <img class="logo" [src]="p.content.logoUrl" alt="Business logo" /><button
+                class="plain"
+                [disabled]="busy()"
+                (click)="remove('/profile/media/' + p.logoMediaId, 'your logo')"
+              >
+                Remove logo
+              </button>
+            }
+            <label class="upload"
+              >Upload logo<input
+                #logo
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                [disabled]="busy() || !p.websiteEnabled"
+                (change)="upload(logo, '/profile/media/logo')"
+            /></label>
+            <h4>Gallery · {{ p.gallery.length }} / {{ p.galleryLimit }}</h4>
+            @if (p.gallery.length >= p.galleryLimit) {
+              <p>
+                Gallery limit reached. Only the first {{ p.galleryLimit }} images can appear
+                publicly.
+              </p>
+            }
+            <label class="upload"
+              >Add gallery photo<input
+                #photo
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                [disabled]="busy() || !p.websiteEnabled || p.gallery.length >= p.galleryLimit"
+                (change)="upload(photo, '/profile/media/gallery')"
+            /></label>
+            <div class="tiles">
+              @for (url of p.content.galleryUrls; track url) {
+                <div>
+                  <img [src]="url" [alt]="'Photo ' + ($index + 1)" /><button
+                    class="plain"
+                    [disabled]="busy()"
+                    (click)="remove('/profile/media/' + p.gallery[$index], 'this photo')"
+                  >
+                    Delete photo
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+        @case ('Catalogue') {
+          <div class="toolbar">
+            <p>
+              {{ catalogue().items.length }} of {{ catalogue().limit }} items · Includes hidden
+              items
+            </p>
+            <button
+              class="btn"
+              [disabled]="
+                busy() || !p.websiteEnabled || catalogue().items.length >= catalogue().limit
+              "
+              (click)="edit()"
+            >
+              + Add item
+            </button>
+          </div>
+          @if (editing()) {
+            <form class="box" [formGroup]="item" (ngSubmit)="saveItem()">
+              <fieldset [disabled]="busy()">
+                <div class="pair">
+                  <label>Item name<input formControlName="name" maxlength="150" /></label>
+                  <label
+                    >Type<select formControlName="kind">
+                      <option>Product</option>
+                      <option>Service</option>
+                    </select></label
+                  >
+                </div>
+                <label
+                  >Price in INR · leave empty for a quote<input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    formControlName="price"
+                /></label>
+                <label
+                  >Description<textarea formControlName="description" maxlength="2000"></textarea>
+                </label>
+                <div class="tools">
+                  <label><input type="checkbox" formControlName="isEnabled" /> Show publicly</label>
+                  <label><input type="checkbox" formControlName="isAvailable" /> Available</label>
+                </div>
+                <div class="tools">
+                  <button class="btn">Save item</button
+                  ><button class="plain" type="button" (click)="editing.set(null)">Cancel</button>
+                </div>
+              </fieldset>
+            </form>
+          }
+          @for (i of catalogue().items; track i.id) {
+            <article class="box">
+              <div class="tools">
+                @if (i.imageUrl) {
+                  <img class="logo" [src]="i.imageUrl" alt="" />
+                }
+                <div>
+                  <small
+                    >{{ i.kind }} ·
+                    {{
+                      !i.isEnabled ? 'Hidden' : i.isAvailable ? 'Available' : 'Unavailable'
+                    }}</small
+                  >
+                  <h4>
+                    {{ i.name }} · {{ i.price === null ? 'Contact for price' : '₹' + i.price }}
+                  </h4>
+                </div>
+              </div>
+              <div class="tools">
+                <button class="plain" [disabled]="busy() || !p.websiteEnabled" (click)="edit(i)">
+                  Edit item
+                </button>
+                <button
+                  class="plain"
+                  [disabled]="busy()"
+                  (click)="remove('/catalogue/' + i.id, i.name)"
+                >
+                  Delete item
+                </button>
+                @if (i.imageUrl) {
+                  <button
+                    class="plain"
+                    [disabled]="busy()"
+                    (click)="remove('/catalogue/' + i.id + '/image', 'cover image')"
+                  >
+                    Remove cover
+                  </button>
+                }
+              </div>
+              <label class="upload"
+                >Cover image<input
+                  #cover
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  [disabled]="busy() || !p.websiteEnabled"
+                  (change)="upload(cover, '/catalogue/' + i.id + '/image')"
+              /></label>
+            </article>
+          } @empty {
+            <p class="note">Add your first product or service to get started.</p>
+          }
+        }
+        @case ('Enquiries') {
+          <div class="toolbar">
+            <p>{{ inbox().total }} enquiries</p>
+            <select
+              aria-label="Filter enquiries"
+              #filterBox
+              [disabled]="busy()"
+              [value]="filter()"
+              (change)="runFilter(filterBox.value)"
+            >
+              <option value="">All statuses</option>
+              @for (s of statuses; track s) {
+                <option>{{ s }}</option>
+              }</select
+            ><button class="plain" (click)="runFilter(filter())">Refresh</button>
+          </div>
+          @for (e of inbox().items; track e.id) {
+            <article class="box">
+              <small>{{ timestamp(e.createdAt) }} · {{ e.itemName || 'General enquiry' }}</small>
+              <h4>{{ e.name }}</h4>
+              <p class="copy">{{ e.message }}</p>
+              <div class="tools">
+                @if (e.phone) {
+                  <a class="plain" [href]="'tel:' + e.phone">{{ e.phone }}</a>
+                }
+                @if (e.email) {
+                  <a class="plain" [href]="'mailto:' + e.email">{{ e.email }}</a>
+                }
+                <select
+                  [attr.aria-label]="'Status for ' + e.name"
+                  #choice
+                  [disabled]="busy()"
+                  [ngModel]="e.status"
+                  (change)="status(e.id, choice.value)"
+                >
+                  @for (s of statuses; track s) {
+                    <option>{{ s }}</option>
+                  }
+                </select>
+              </div>
+            </article>
+          } @empty {
+            <p class="box">No enquiries here yet.</p>
+          }
+          <div class="tools">
+            <button class="plain" [disabled]="busy() || inbox().page === 1" (click)="page(-1)">
+              Previous</button
+            >Page {{ inbox().page
+            }}<button
+              class="plain"
+              [disabled]="busy() || inbox().page * 10 >= inbox().total"
+              (click)="page(1)"
+            >
+              Next
+            </button>
+          </div>
+        }
+        @case ('Website') {
+          <div class="box">
+            <div class="toolbar">
+              <strong>Website preview</strong>
+              @if (live()) {
+                <a class="plain" [href]="'/site/' + business().slug" target="_blank" rel="noopener"
+                  >Open website ↗</a
+                >
+              }
+              <button
+                class="btn"
+                [disabled]="busy() || (!p.websiteEnabled && !p.isPublished)"
+                (click)="publish()"
+              >
+                {{ p.isPublished ? 'Unpublish' : 'Publish website' }}
+              </button>
+            </div>
+            <p class="note">
+              Visitors will see your business address and contact details. Changes to a published
+              site appear immediately.
+            </p>
+          </div>
+          <app-storefront [preview]="true" [site]="preview()" [items]="visible()" />
+        }
+      }
+    }
+  </div>
+</div>

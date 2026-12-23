@@ -1,0 +1,76 @@
+<form class="box" [formGroup]="form" (ngSubmit)="submit()">
+  <p>
+    {{
+      profile().isPublished
+        ? 'Changes to this website go live immediately.'
+        : 'These details will be public when you publish.'
+    }}
+  </p>
+  <fieldset [disabled]="busy() || !profile().websiteEnabled">
+    <div class="pair">
+      <label>Business name<input formControlName="name" maxlength="150" /></label>
+      <label
+        >Category<select formControlName="categoryId">
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select></label
+      >
+    </div>
+    <label
+      >Description<textarea formControlName="description" rows="4" maxlength="2000"></textarea>
+    </label>
+    <div class="pair">
+      <label>Public email<input type="email" formControlName="email" /></label
+      ><label>Phone<input type="tel" formControlName="phone" /></label>
+      <label
+        >WhatsApp with country code<input
+          formControlName="whatsAppNumber"
+          type="tel"
+          placeholder="+91…" /></label
+      ><label>Time zone<input formControlName="timeZone" /></label>
+    </div>
+    <details>
+      <summary>Business address</summary>
+      <div class="pair" formGroupName="address">
+        @for (key of fields; track key) {
+          <label>{{ labels[key] }}<input [formControlName]="key" /></label>
+        }
+      </div>
+    </details>
+    <details>
+      <summary>Social links</summary>
+      <div class="pair" formGroupName="socialLinks">
+        @for (key of links; track key) {
+          <label
+            >{{ labels[key] }}<input type="url" [formControlName]="key" placeholder="https://"
+          /></label>
+        }
+      </div>
+    </details>
+    <details formArrayName="workingHours">
+      <summary>Working hours</summary>
+      @for (group of form.controls.workingHours.controls; track group; let i = $index) {
+        <div class="hours" [formGroupName]="i">
+          <span>{{ days[i] }}</span
+          ><select formControlName="mode" [attr.aria-label]="days[i]">
+            <option>Unlisted</option>
+            <option>Open</option>
+            <option>Closed</option>
+          </select>
+          @if (group.controls.mode.value === 'Open') {
+            <input
+              type="time"
+              formControlName="open"
+              [attr.aria-label]="days[i] + ' opening'"
+            /><input type="time" formControlName="close" [attr.aria-label]="days[i] + ' closing'" />
+          }
+        </div>
+      }
+    </details>
+    @if (invalid()) {
+      <p role="alert">{{ invalid() }}</p>
+    }
+    <button class="btn">Save profile →</button>
+  </fieldset>
+</form>

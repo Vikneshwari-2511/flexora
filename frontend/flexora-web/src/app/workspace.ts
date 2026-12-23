@@ -1,0 +1,202 @@
+import { Component, inject, input, output, signal, computed } from '@angular/core';
+import {
+  FormsModule,
+  ReactiveFormsModule,
+  NonNullableFormBuilder,
+  Validators,
+  FormControl,
+} from '@angular/forms';
+
+import { Api, Business, Plan, problem } from './api';
+import { Profile, Catalogue, Item, Inbox } from './models';
+import { Editor } from './editor';
+import { Storefront } from './storefront';
+@Component({
+  selector: 'app-workspace',
+  imports: [Editor, Storefront, ReactiveFormsModule, FormsModule],
+  templateUrl: './workspace.html',
+})
+export class Workspace {
+  api = inject(Api);
+  business = input.required<Business>();
+  plan = input.required<Plan>();
+  categories = input.required<{ id: string; name: string }[]>();
+  renamed = output<string>();
+  locked = output<boolean>();
+  busy = signal(false);
+  error = signal('');
+  notice = signal('');
+  tabs = [
+    'Overview',
+    'Business profile',
+    'Media',
+    'Catalogue',
+    'Enquiries',
+    'Website',
+    'Subscription',
+  ];
+  tab = signal('Overview');
+  profile = signal<Profile | null>(null);
+  catalogue = signal<Catalogue>({ items: [], limit: 0 });
+  inbox = signal<Inbox>({ items: [], total: 0, page: 1, size: 10 });
+  filter = signal('');
+  statuses = ['New', 'Contacted', 'Converted', 'Closed'];
+  root = computed(() => 'business/' + this.business().id);
+  live = computed(() => !!this.profile()?.isPublished && !!this.profile()?.websiteEnabled);
+  visible = computed(() =>
+    this.catalogue()
+      .items.filter((i) => i.isEnabled)
+      .slice(0, this.catalogue().limit),
+  );
+  preview = computed(() => {
+    const p = this.profile()!;
+    return { ...p.content, galleryUrls: p.content.galleryUrls.slice(0, p.galleryLimit) };
+  });
+  editing = signal<string | null>(null);
+  fb = inject(NonNullableFormBuilder);
+  item = this.fb.group({
+    name: ['', Validators.required],
+    kind: 'Product',
+    price: new FormControl<number | null>(null, Validators.min(0)),
+    description: '',
+    isEnabled: true,
+    isAvailable: true,
+  });
+  timestamp(utc: string) {
+    return new Date(utc).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  }
+  ngOnInit() {
+    if (this.business().role !== 'Owner' || this.plan().status === 'None')
+      this.tab.set('Subscription');
+    if (this.business().role === 'Owner') void this.reload();
+  }
+  async run(work: () => Promise<void>, ok = '') {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.locked.emit(true);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      await work();
+      this.notice.set(ok);
+    } catch (e) {
+      this.error.set(problem(e));
+    } finally {
+      this.busy.set(false);
+      this.locked.emit(false);
+    }
+  }
+  async refresh() {
+    const [p, c] = await Promise.all([
+      this.api.get<Profile>(this.root() + '/profile'),
+      this.api.get<Catalogue>(this.root() + '/catalogue'),
+    ]);
+    this.profile.set(p);
+    this.catalogue.set(c);
+    if (p.content.name !== this.business().name) this.renamed.emit(p.content.name);
+  }
+  async messages(page = 1, status = this.filter()) {
+    const data = await this.api.get<Inbox>(
+      'enquiries/' + this.business().id + '?size=10&page=' + page + '&status=' + status,
+    );
+    this.filter.set(status);
+    this.inbox.set(data);
+  }
+  reload() {
+    return this.run(async () => {
+      await this.refresh();
+      await this.messages(1, '');
+    });
+  }
+  go(tab: string) {
+    if (this.busy()) return;
+    this.tab.set(tab);
+    this.error.set('');
+    this.notice.set('');
+    this.editing.set(null);
+    if (tab === 'Enquiries' || tab === 'Overview') void this.run(() => this.messages(1, ''));
+  }
+  save(data: object) {
+    void this.run(async () => {
+      await this.api.write('PUT', this.root() + '/profile', data);
+      await this.refresh();
+    }, 'Profile saved.');
+  }
+  publish() {
+    const removing = this.profile()!.isPublished;
+    if (
+      !window.confirm(
+        removing
+          ? 'Hide this site from visitors?'
+          : 'Publish your business details, contact information, photos and enabled items?',
+      )
+    )
+      return;
+    void this.run(
+      async () => {
+        await this.api.post(this.root() + '/profile/' + (removing ? 'unpublish' : 'publish'));
+        await this.refresh();
+      },
+      removing ? 'Website unpublished.' : 'Website published.',
+    );
+  }
+  upload(input: HTMLInputElement, path: string) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 5242880) {
+      this.error.set('Choose an image up to 5 MiB.');
+      return;
+    }
+    const data = new FormData();
+    data.append('file', file);
+    void this.run(async () => {
+      await this.api.post(this.root() + path, data);
+      await this.refresh();
+    }, 'Image saved.');
+  }
+  remove(path: string, label: string) {
+    if (!window.confirm('Permanently delete ' + label + '?')) return;
+    void this.run(async () => {
+      await this.api.write('DELETE', this.root() + path);
+      await this.refresh();
+      this.editing.set(null);
+    }, 'Removed.');
+  }
+  edit(i?: Item) {
+    this.item.reset();
+    if (i) this.item.patchValue({ ...i, description: i.description ?? '' });
+    this.editing.set(i?.id ?? 'new');
+  }
+  saveItem() {
+    if (this.item.invalid) {
+      this.error.set('Check the item name and price.');
+      return;
+    }
+    const id = this.editing(),
+      add = id === 'new';
+    void this.run(async () => {
+      await this.api.write(
+        add ? 'POST' : 'PUT',
+        this.root() + '/catalogue' + (add ? '' : '/' + id),
+        this.item.getRawValue(),
+      );
+      this.editing.set(null);
+      await this.refresh();
+    }, 'Item saved.');
+  }
+  runFilter(s: string) {
+    void this.run(() => this.messages(1, s));
+  }
+  page(n: number) {
+    void this.run(() => this.messages(this.inbox().page + n));
+  }
+  status(id: string, value: string) {
+    void this.run(async () => {
+      await this.api.write('PATCH', 'enquiries/' + this.business().id + '/' + id + '/status', {
+        status: value,
+      });
+      await this.messages(1);
+    }, 'Enquiry updated.');
+  }
+}

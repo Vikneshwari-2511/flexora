@@ -36,7 +36,7 @@
           >Website address<input formControlName="slug" maxlength="100" placeholder="little-crumb"
         /></label>
         <small>Use lowercase English letters, numbers and hyphens.</small>
-        <button class="btn" [disabled]="busy()">Create business →</button>
+        <button class="btn" [disabled]="busy() || locked()">Create business →</button>
         @if (active()) {
           <button type="button" class="plain" (click)="creating.set(false)">Cancel</button>
         }
@@ -45,7 +45,11 @@
   } @else if (active(); as b) {
     <div class="line">
       <h2>{{ b.name }}</h2>
-      <button class="plain" [disabled]="busy()" (click)="creating.set(true); error.set('')">
+      <button
+        class="plain"
+        [disabled]="busy() || locked()"
+        (click)="creating.set(true); error.set('')"
+      >
         + Add business
       </button>
     </div>
@@ -53,7 +57,7 @@
       <select
         aria-label="Switch business"
         [value]="b.id"
-        [disabled]="busy()"
+        [disabled]="busy() || locked()"
         (change)="switch($any($event.target).value)"
       >
         @for (option of businesses(); track option.id) {
@@ -62,46 +66,56 @@
       </select>
     }
     @if (plan(); as p) {
-      <div class="plans">
-        <div class="panel">
-          <h3>Choose your features</h3>
-          <p class="note">Monthly catalogue prices · INR</p>
-          @for (f of features(); track f.code) {
-            <label class="line"
-              ><input
-                type="checkbox"
-                [disabled]="busy() || f.isBaseFeature || b.role !== 'Owner'"
-                [checked]="selected().includes(f.code)"
-                (change)="toggle(f.code)"
-              />{{ f.name }}<b>₹{{ f.monthlyPrice }}</b></label
-            >
-          }
-        </div>
-        <div class="panel summary">
-          <div class="eyebrow">Current plan · {{ p.status }}</div>
-          <h2>₹{{ p.totalAmount ?? 0 }}<small> / month</small></h2>
-          <p>{{ chosen().length }} features selected</p>
-          @if (notice()) {
-            <p role="status">{{ notice() }}</p>
-          }
-          @if (b.role === 'Owner') {
-            @if (quote(); as q) {
-              <div class="line">
-                New monthly total <b class="amount">₹{{ q.preview.newAmount }}</b>
-              </div>
-              <button class="btn" (click)="confirm()" [disabled]="busy()">
-                Confirm demo plan →
-              </button>
-            } @else {
-              <button class="btn" (click)="preview()" [disabled]="busy()">Preview price →</button>
+      @if (notice()) {
+        <p role="status">{{ notice() }}</p>
+      }
+      <app-workspace
+        [business]="b"
+        [plan]="p"
+        [categories]="categories()"
+        (renamed)="rename($event)"
+        (locked)="locked.set($event)"
+      >
+        <div class="plans">
+          <div class="panel">
+            <h3>Choose your features</h3>
+            <p class="note">Monthly catalogue prices · INR</p>
+            @for (f of features(); track f.code) {
+              <label class="line"
+                ><input
+                  type="checkbox"
+                  [disabled]="busy() || locked() || f.isBaseFeature || b.role !== 'Owner'"
+                  [checked]="selected().includes(f.code)"
+                  (change)="toggle(f.code)"
+                />{{ f.name }}<b>₹{{ f.monthlyPrice }}</b></label
+              >
             }
-            <small
-              >Simulated billing. Add-ons preview pricing only. No real payment or external
-              services.</small
-            >
-          }
-        </div>
-      </div>
+          </div>
+          <div class="panel summary">
+            <div class="eyebrow">Current plan · {{ p.status }}</div>
+            <h2>₹{{ p.totalAmount ?? 0 }}<small> / month</small></h2>
+            <p>{{ chosen().length }} features selected</p>
+            @if (b.role === 'Owner') {
+              @if (quote(); as q) {
+                <div class="line">
+                  New monthly total <b class="amount">₹{{ q.preview.newAmount }}</b>
+                </div>
+                <button class="btn" (click)="confirm()" [disabled]="busy() || locked()">
+                  Confirm demo plan →
+                </button>
+              } @else {
+                <button class="btn" (click)="preview()" [disabled]="busy() || locked()">
+                  Preview price →
+                </button>
+              }
+              <small
+                >Simulated billing. Add-ons preview pricing only. No real payment or external
+                services.</small
+              >
+            }
+          </div>
+        </div></app-workspace
+      >
     }
   }
 </section>

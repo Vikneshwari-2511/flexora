@@ -15,5 +15,6 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./studio').then((m) => m.Studio),
   },
+  { path: 'site/:slug', loadComponent: () => import('./storefront').then((m) => m.PublicSite) },
   { path: '**', redirectTo: '' },
 ];

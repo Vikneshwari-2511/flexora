@@ -1,0 +1,398 @@
+/* Business workspace and customer storefront */
+[hidden] {
+  display: none !important;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 195px minmax(0, 1fr);
+  gap: 32px;
+  margin: 32px 0 0;
+  align-items: start;
+}
+.workspace aside {
+  display: grid;
+  gap: 5px;
+  background: #eaf1e6;
+  padding: 10px;
+  border-radius: 18px;
+  position: sticky;
+  top: 24px;
+}
+.workspace aside button {
+  text-align: left;
+  border-radius: 10px;
+  padding: 13px 14px;
+  font-weight: 600;
+}
+.workspace aside button:hover {
+  background: #dce9d5;
+}
+.workspace aside .chosen,
+.workspace aside .chosen:hover {
+  background: var(--teal);
+  color: white;
+}
+.desk,
+.store,
+.box,
+.toolbar > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toolbar,
+.tools,
+.welcome {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.toolbar {
+  justify-content: space-between;
+  margin: 12px 0 20px;
+}
+.tools {
+  margin: 15px 0 4px;
+}
+.toolbar h3,
+.desk h4,
+.store h4 {
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+.desk h4,
+.store h4 {
+  font-size: 20px;
+  margin: 8px 0;
+}
+.pill {
+  padding: 5px 13px;
+  font-size: 13px;
+  font-weight: 650;
+  background: #ffe5bf;
+  color: #86451f;
+  border-radius: 25px;
+}
+.pill.active {
+  background: #d8edce;
+  color: #215636;
+}
+.box {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 18px;
+}
+.welcome {
+  border-radius: 20px;
+  background: #123e37;
+  color: white;
+  padding: 32px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  overflow: hidden;
+}
+.welcome p,
+.welcome .eyebrow {
+  color: #d4e5d8;
+}
+.welcome h3 {
+  font-size: clamp(27px, 3vw, 40px);
+  line-height: 1.09;
+  margin: 16px 0;
+}
+.welcome img {
+  width: 100%;
+}
+.welcome .btn {
+  background: #ffbd8c;
+  color: #173d35;
+  margin-top: 20px;
+}
+.metrics,
+.cards,
+.tiles {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 20px 0;
+}
+.metrics button {
+  text-align: left;
+  margin: 0;
+}
+.metrics strong {
+  font-size: 32px;
+  display: block;
+  letter-spacing: -1px;
+}
+.metrics button:hover {
+  border-color: var(--teal);
+}
+.workspace .plans {
+  margin-top: 16px;
+  gap: 14px;
+  grid-template-columns: 1.3fr 1fr;
+}
+.workspace .panel {
+  padding: 22px;
+}
+.desk select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+.desk form select {
+  width: 100%;
+  margin-top: 6px;
+}
+fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+fieldset:disabled {
+  opacity: 0.7;
+}
+textarea {
+  border: 1px solid #aabeb4;
+  border-radius: 9px;
+  display: block;
+  font: inherit;
+  font-weight: 420;
+  color: inherit;
+  resize: vertical;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+}
+textarea:focus-visible {
+  outline: 3px solid #cf5425;
+}
+.pair,
+.hours,
+.contact-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hours {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+}
+.desk form .btn,
+.store form .btn {
+  margin-top: 20px;
+}
+.desk .tools label,
+.desk .tools .btn {
+  margin: 0;
+}
+.desk .tools label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.logo {
+  width: 88px;
+  height: 88px;
+  object-fit: contain;
+  display: block;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+.upload {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 12px 0;
+  margin: 10px 0;
+}
+.upload input {
+  font-size: 14px;
+  padding: 9px;
+  cursor: pointer;
+}
+.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr));
+}
+.tiles img,
+.cards img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.public-page {
+  padding: 52px 0;
+  max-width: 1050px;
+}
+.cover {
+  text-align: center;
+  padding: 54px 26px;
+  border-radius: 24px;
+  background: var(--wash);
+}
+.cover h1 {
+  font-size: clamp(38px, 6vw, 80px);
+  margin: 16px 0;
+}
+.cover img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 16px;
+  margin-bottom: 14px;
+}
+.cover p {
+  margin: auto;
+}
+.copy {
+  white-space: pre-wrap;
+}
+.cover .tools,
+.cover .eyebrow {
+  justify-content: center;
+}
+.store h3 {
+  margin: 36px 0 18px;
+}
+.store .contact-grid h3 {
+  margin-top: 8px;
+}
+.store .cards {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+.store .cards article {
+  margin: 0;
+}
+.contact-grid {
+  gap: 32px;
+  margin-top: 38px;
+}
+.social {
+  display: inline-block;
+  margin: 14px 12px 14px 0;
+  text-transform: capitalize;
+}
+progress {
+  width: 100%;
+  accent-color: var(--teal);
+}
+@media (max-width: 1050px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .workspace aside {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .workspace aside button {
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 760px) {
+  .workspace .plans,
+  .pair,
+  .contact-grid,
+  .welcome {
+    grid-template-columns: 1fr;
+  }
+  .welcome img {
+    display: none;
+  }
+  .metrics {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .metrics button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px;
+  }
+  .metrics strong {
+    font-size: 21px;
+  }
+  .hours {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .box,
+  .welcome {
+    padding: 18px;
+  }
+  .workspace aside button {
+    font-size: 14px;
+  }
+  .desk .line {
+    flex-wrap: nowrap;
+  }
+  .desk .line b {
+    margin-left: auto;
+  }
+  .pair {
+    gap: 0;
+  }
+  .workspace {
+    margin-top: 18px;
+  }
+  .contact-grid {
+    gap: 16px;
+  }
+  .public-page {
+    padding: 22px 0;
+  }
+  .cover .tools {
+    flex-direction: column;
+  }
+  .desk .plans > * {
+    min-width: 0;
+  }
+}
+.wrap.studio {
+  padding: 40px 0;
+}
+.studio > .line h2 {
+  font-size: clamp(32px, 4vw, 50px);
+}
+.workspace .metrics .box {
+  box-shadow: 0 3px 10px #123e3705;
+}
+.workspace .tools select {
+  margin-top: 0;
+}
+.store .cover h1 {
+  line-height: 1.12;
+}
+.store .tools a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.workspace .line {
+  overflow-wrap: anywhere;
+}
+.desk progress {
+  display: block;
+}
+.studio > .line {
+  gap: 12px;
+}
+.desk .plans .panel {
+  min-width: 0;
+}
+.store .contact-grid > div {
+  min-width: 0;
+}
+.store .line {
+  font-size: 14px;
+}
+.store .line b {
+  white-space: nowrap;
+}

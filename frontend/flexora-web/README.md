@@ -42,3 +42,17 @@ The optional test creates a test user, business and simulated subscription.
 These records persist unless removed from the test database. Playwright uses
 installed Chrome and ignores certificate errors only in its local test browser.
 
+
+## Owner dashboard and website
+
+Visit /dashboard. Select a business, activate a simulated plan and use the
+sidebar to edit the profile, manage media and catalogue items, review enquiries
+or change subscriptions. The Website tab previews saved content. Publishing
+exposes the business address and contact fields at /site/{slug} on the current
+host. Changes to published content are immediately visible. Unpublish before
+editing privately. Localhost links are only usable on the development machine.
+
+The optional browser test also publishes a temporary bakery, uploads sample
+images, sends an enquiry from another browser context, updates its status and
+unpublishes. Run only against a disposable local test environment. Test users,
+businesses and enquiry rows persist unless explicitly cleaned up.

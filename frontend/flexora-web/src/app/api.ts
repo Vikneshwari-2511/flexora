@@ -30,9 +30,12 @@ export class Api {
     return firstValueFrom(this.http.get<T>('/api/v1/' + path));
   }
   async post<T = void>(path: string, body: unknown = {}) {
+    return this.write<T>('POST', path, body);
+  }
+  async write<T = void>(method: string, path: string, body: unknown = null) {
     const { token } = await this.get<{ token: string }>('auth/csrf');
     return firstValueFrom(
-      this.http.post<T>('/api/v1/' + path, body, { headers: { 'X-XSRF-TOKEN': token } }),
+      this.http.request<T>(method, '/api/v1/' + path, { body, headers: { 'X-XSRF-TOKEN': token } }),
     );
   }
   private pending?: Promise<boolean>;
@@ -54,6 +57,10 @@ export class Api {
 }
 export function problem(e: unknown) {
   if (!(e instanceof HttpErrorResponse)) return 'Something went wrong. Please try again.';
+  if (e.status === 429) return 'Too many attempts. Please wait a minute and try again.';
+  if (e.status === 404) return 'This record is no longer available.';
+  if (e.status === 413) return 'File too large. Choose an image up to 5 MiB.';
+  if (e.status === 400 && typeof e.error === 'string') return e.error;
   if (e.status === 401) return 'Check your email and password, then try again.';
   if (e.status === 403) return 'Your account does not have access to this action.';
   if (e.status === 409) return e.error?.error ?? 'Already registered. Try signing in.';

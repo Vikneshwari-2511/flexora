@@ -1,3 +1,4 @@
+import { Workspace } from './workspace';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Api, Business, Feature, Plan, problem } from './api';
@@ -10,9 +11,15 @@ interface Quote {
   };
   token: string;
 }
-@Component({ imports: [ReactiveFormsModule], templateUrl: './studio.html' })
+@Component({ imports: [ReactiveFormsModule, Workspace], templateUrl: './studio.html' })
 export class Studio {
   api = inject(Api);
+  locked = signal(false);
+  rename(name: string) {
+    const business = { ...this.active()!, name };
+    this.active.set(business);
+    this.businesses.update((list) => list.map((x) => (x.id === business.id ? business : x)));
+  }
   busy = signal(false);
   error = signal('');
   notice = signal('');
@@ -93,6 +100,7 @@ export class Studio {
     if (b) void this.run(() => this.open(b));
   }
   async open(b: Business) {
+    this.locked.set(false);
     this.creating.set(false);
     this.active.set(b);
     this.plan.set(null);

@@ -20,15 +20,22 @@ public sealed class WebsiteAccess(FlexoraDbContext db, CurrentTenantService curr
         return true;
     }
 
-    public async Task<bool> CanPublishAsync(Tenant tenant, CancellationToken ct)
+    public async Task<bool> CanPublishAsync(Tenant tenant, CancellationToken ct) =>
+        (await MediaPlanAsync(tenant, ct)).Enabled;
+
+    public async Task<(bool Enabled, int Limit)> MediaPlanAsync(Tenant tenant, CancellationToken ct)
     {
         // Public requests have no membership. Never bind a public visitor as a tenant user.
         var query = db.Subscriptions.AsNoTracking();
         if (!current.HasTenant) query = query.IgnoreQueryFilters();
         var subscription = await query.Where(s => s.TenantId == tenant.Id)
             .Include(s => s.Items).ThenInclude(i => i.Feature).ThenInclude(f => f.Dependencies)
-            .SingleOrDefaultAsync(ct);
-        return subscription != null && new FeatureEntitlementService()
-            .HasFeatureAccess(tenant, subscription, FeatureCodes.Website);
+            .Include(s => s.Items).ThenInclude(i => i.Feature).ThenInclude(f => f.Limits)
+            .AsSplitQuery().SingleOrDefaultAsync(ct);
+        var service = new FeatureEntitlementService();
+        if (subscription == null || !service.HasFeatureAccess(tenant, subscription, FeatureCodes.Website))
+            return (false, 0);
+        return (true, (int)Math.Min(int.MaxValue, service.GetEffectiveLimit(tenant, subscription,
+            FeatureLimitCodes.MaxGalleryImages, FeatureLimitUnit.Count)));
     }
 }

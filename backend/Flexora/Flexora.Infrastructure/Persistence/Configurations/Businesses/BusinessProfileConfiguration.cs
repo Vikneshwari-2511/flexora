@@ -68,6 +68,13 @@ public sealed class BusinessProfileConfiguration
             .HasMaxLength(20)
             .IsRequired(false);
 
+        builder.Ignore(profile => profile.Gallery);
+        builder.Property<List<Guid>>("_gallery")
+            .HasColumnName("gallery_media_ids")
+            .HasColumnType("uuid[]")
+            .HasDefaultValueSql("ARRAY[]::uuid[]")
+            .IsRequired();
+
         builder.Property(profile => profile.LogoMediaId)
             .HasColumnName("logo_media_id")
             .HasColumnType("uuid")

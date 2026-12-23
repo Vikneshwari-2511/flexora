@@ -11,6 +11,13 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<CurrentTenantService>();
 builder.Services.AddScoped<WebsiteAccess>();
+builder.Services.AddSingleton<IMediaStorage>(services =>
+{
+    var root = services.GetRequiredService<IConfiguration>()["Media:Root"] ??
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AGAM", "Flexora", "media");
+    if (!Path.IsPathFullyQualified(root)) throw new InvalidOperationException("Use an absolute media directory.");
+    return new Flexora.Infrastructure.Storage.LocalMediaStorage(root);
+});
 builder.Services.AddScoped<ICurrentTenantService>(s => s.GetRequiredService<CurrentTenantService>());
 builder.Services.AddScoped<TenantValidationInterceptor>();
 builder.Services.AddScoped<AuditInterceptor>();

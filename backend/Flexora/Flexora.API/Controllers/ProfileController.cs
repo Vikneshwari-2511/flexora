@@ -10,8 +10,9 @@ namespace Flexora.API.Controllers;
 
 [ApiController, Authorize, Route("api/v1/business/{id:guid}/profile")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class ProfileController(FlexoraDbContext db, WebsiteAccess access,
-    CurrentTenantService current) : ControllerBase
+public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess access,
+    CurrentTenantService current, Flexora.Application.Common.Interfaces.IMediaStorage storage,
+    ILogger<ProfileController> logger) : ControllerBase
 {
     private async Task<BusinessProfile?> OwnerProfile(Guid id, CancellationToken ct)
     {
@@ -20,12 +21,14 @@ public sealed class ProfileController(FlexoraDbContext db, WebsiteAccess access,
             .SingleOrDefaultAsync(ct);
     }
 
-    private static object PublicFields(BusinessProfile p) => new
+    private static object PublicFields(BusinessProfile p, int limit, bool preview = false) => new
     {
         p.Tenant.Name, p.Tenant.Slug, category = p.BusinessCategory.Name,
         p.Description, p.Email, p.Phone, p.WhatsAppNumber,
         whatsAppUrl = p.WhatsAppNumber is string number ? "https://wa.me/" + number.TrimStart('+') : null,
-        p.Address, p.SocialLinks, p.TimeZone, p.WorkingHours
+        p.Address, p.SocialLinks, p.TimeZone, p.WorkingHours,
+        logoUrl = p.LogoMediaId is Guid logo ? MediaUrl(p, logo, preview) : null,
+        galleryUrls = p.Gallery.Take(limit).Select(media => MediaUrl(p, media, preview))
     };
 
     [HttpGet]
@@ -33,8 +36,10 @@ public sealed class ProfileController(FlexoraDbContext db, WebsiteAccess access,
     {
         var profile = await OwnerProfile(id, ct);
         if (profile is null) return NotFound();
+        var plan = await access.MediaPlanAsync(profile.Tenant, ct);
         return Ok(new { profile.IsPublished, categoryId = profile.BusinessCategoryId,
-            websiteEnabled = await access.CanPublishAsync(profile.Tenant, ct), content = PublicFields(profile) });
+            websiteEnabled = plan.Enabled, galleryLimit = plan.Limit, profile.LogoMediaId, profile.Gallery,
+            content = PublicFields(profile, profile.Gallery.Count, true) });
     }
 
     [HttpPut]
@@ -80,7 +85,9 @@ public sealed class ProfileController(FlexoraDbContext db, WebsiteAccess access,
             .Include(p => p.Tenant).Include(p => p.BusinessCategory)
             .SingleOrDefaultAsync(p => p.IsPublished && p.Tenant.Slug == key &&
                 p.Tenant.Status == TenantStatus.Active, ct);
-        if (profile is null || !await access.CanPublishAsync(profile.Tenant, ct)) return NotFound();
-        return Ok(PublicFields(profile));
+        if (profile is null) return NotFound();
+        var plan = await access.MediaPlanAsync(profile.Tenant, ct);
+        if (!plan.Enabled) return NotFound();
+        return Ok(PublicFields(profile, plan.Limit));
     }
 }

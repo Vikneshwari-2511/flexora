@@ -42,6 +42,33 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Auth + "me")).StatusCode);
     }
 
+    private static async Task<HttpResponseMessage> Upload(HttpClient client, Guid id,
+        string kind = "gallery", bool valid = true)
+    {
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        using var body = new MultipartFormDataContent();
+        var file = new ByteArrayContent(valid ? png : "not an image"u8.ToArray());
+        file.Headers.ContentType = new("image/png");
+        body.Add(file, "file", "../ignored.png");
+        return await client.PostAsync($"{Business}/{id}/profile/media/{kind}", body);
+    }
+
+    private static async Task VerifyUploads(HttpClient owner, HttpClient other, Guid id)
+    {
+        Assert.Equal(HttpStatusCode.NotFound, (await Upload(other, id)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Upload(owner, id, valid: false)).StatusCode);
+        var old = (await Upload(owner, id, "logo")).EnsureSuccessStatusCode().Headers.Location!;
+        var logo = (await Upload(owner, id, "logo")).EnsureSuccessStatusCode().Headers.Location!;
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(old)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(logo)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync(logo)).StatusCode);
+        Assert.Equal("image/webp", (await owner.GetAsync(logo)).Content.Headers.ContentType?.MediaType);
+        for (var i = 0; i < 9; i++) (await Upload(owner, id)).EnsureSuccessStatusCode();
+        var competing = await Task.WhenAll(Upload(owner, id), Upload(owner, id));
+        Assert.Single(competing, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Single(competing, r => r.StatusCode == HttpStatusCode.Conflict);
+    }
+
     private static async Task VerifySubscriptions(HttpClient owner, HttpClient other, Guid id, FlexoraDbContext db)
     {
         var path = "/api/v1/subscriptions/" + id;
@@ -101,10 +128,12 @@ public sealed class BrowserTests
         (await Confirm(basic, token)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await Confirm(basic, token)).StatusCode);
         await Check(199, 10);
+        await VerifyUploads(owner, other, id);
         var upgrade = await Preview(plus, 248);
         await Check(199, 10);
         (await Confirm(plus, upgrade)).EnsureSuccessStatusCode();
         await Check(248, 50);
+        (await Upload(owner, id)).EnsureSuccessStatusCode();
         (await Confirm(basic, await Preview(basic, 199))).EnsureSuccessStatusCode();
         await Check(199, 10);
     }
@@ -132,6 +161,9 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.BadRequest, (await owner.PutAsJsonAsync(path, invalid)).StatusCode);
         var preview = await owner.GetFromJsonAsync<JsonElement>(path);
         Assert.False(preview.GetProperty("isPublished").GetBoolean());
+        var stored = preview.GetProperty("gallery").EnumerateArray().Select(x => x.GetGuid()).ToArray();
+        Assert.Equal(11, stored.Length);
+        Assert.Equal(HttpStatusCode.Conflict, (await Upload(owner, id)).StatusCode);
         Assert.Equal("Chennai Studio", preview.GetProperty("content").GetProperty("name").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
@@ -141,15 +173,25 @@ public sealed class BrowserTests
         Assert.Equal("https://wa.me/919000000002", page.GetProperty("whatsAppUrl").GetString());
         Assert.Equal("https://instagram.com/example", page.GetProperty("socialLinks").GetProperty("instagram").GetString());
         Assert.Equal(1, page.GetProperty("workingHours").GetArrayLength());
+        Assert.Equal(10, page.GetProperty("galleryUrls").GetArrayLength());
+        var logo = page.GetProperty("logoUrl").GetString();
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(logo)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"{site}/media/{stored[10]}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"{path}/media/{stored[0]}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"{site}/media/{stored[0]}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync($"{site}/media/{stored[10]}")).StatusCode);
         Assert.DoesNotContain(login, page.GetRawText());
         Assert.DoesNotContain(id.ToString(), page.GetRawText());
         Assert.False(page.TryGetProperty("subscription", out _));
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/unpublish", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
         await db.Subscriptions.IgnoreQueryFilters().Where(s => s.TenantId == id)
             .ExecuteUpdateAsync(x => x.SetProperty(s => s.Status, SubscriptionStatus.Paused));
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Upload(owner, id)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PutAsJsonAsync(path, data)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/unpublish", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync(path + "/publish", null)).StatusCode);
@@ -159,8 +201,9 @@ public sealed class BrowserTests
     public async Task SessionsEnforceCsrfAndMembership()
     {
         var cs = Environment.GetEnvironmentVariable("FLEXORA_TEST_CONNECTION")!;
+        var root = Directory.CreateTempSubdirectory("flexora-media-");
         using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(
-            host => host.UseSetting("ConnectionStrings:Flexora", cs));
+            host => host.UseSetting("ConnectionStrings:Flexora", cs).UseSetting("Media:Root", root.FullName));
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FlexoraDbContext>();
         var target = new NpgsqlConnectionStringBuilder(db.Database.GetConnectionString());
@@ -196,6 +239,7 @@ public sealed class BrowserTests
             using var visitor = factory.CreateClient(options);
             Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync($"{Business}/{id}/profile/publish", null)).StatusCode);
             await VerifySubscriptions(owner, other, id, db);
+            Assert.Equal(12, Directory.GetFiles(Path.Combine(root.FullName, id.ToString("N"))).Length);
             await VerifyWebsite(owner, other, visitor, db, id, slug, category.Id, email);
             Assert.Equal(3, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
@@ -209,6 +253,7 @@ public sealed class BrowserTests
         }
         finally
         {
+            root.Delete(recursive: true);
             var ids = db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug).Select(t => t.Id);
             await db.SubscriptionHistories.IgnoreQueryFilters().Where(h => ids.Contains(h.TenantId)).ExecuteDeleteAsync();
             await db.SubscriptionItems.IgnoreQueryFilters().Where(i => ids.Contains(i.TenantId)).ExecuteDeleteAsync();

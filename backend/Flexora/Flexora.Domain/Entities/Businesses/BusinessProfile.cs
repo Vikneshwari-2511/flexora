@@ -29,6 +29,20 @@ public class BusinessProfile : AuditableEntity, ITenantEntity
 
     public Guid? LogoMediaId { get; private set; }
 
+    private List<Guid> _gallery = new();
+    public IReadOnlyList<Guid> Gallery => _gallery.AsReadOnly();
+
+    public void AddImage(Guid mediaId, long maximum)
+    {
+        if (mediaId == Guid.Empty || _gallery.Contains(mediaId) || LogoMediaId == mediaId)
+            throw new ArgumentException("Invalid media ID.", nameof(mediaId));
+        if (_gallery.Count >= maximum)
+            throw new InvalidOperationException("Gallery limit reached.");
+        _gallery.Add(mediaId);
+    }
+
+    public bool RemoveImage(Guid mediaId) => _gallery.Remove(mediaId);
+
     public string TimeZone { get; private set; } = "Asia/Kolkata";
 
     public BusinessAddress? Address { get; private set; }
@@ -123,7 +137,7 @@ public class BusinessProfile : AuditableEntity, ITenantEntity
 
     public void UpdateLogo(Guid mediaId)
     {
-        if (mediaId == Guid.Empty)
+        if (mediaId == Guid.Empty || _gallery.Contains(mediaId))
         {
             throw new ArgumentException(
                 "Media ID is required.",

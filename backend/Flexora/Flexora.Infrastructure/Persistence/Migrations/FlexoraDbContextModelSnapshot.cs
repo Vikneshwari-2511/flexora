@@ -141,6 +141,13 @@ namespace Flexora.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("whatsapp_number");
 
+                    b.PrimitiveCollection<List<Guid>>("_gallery")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("gallery_media_ids")
+                        .HasDefaultValueSql("ARRAY[]::uuid[]");
+
                     b.Property<string>("_workingHours")
                         .IsRequired()
                         .HasColumnType("jsonb")

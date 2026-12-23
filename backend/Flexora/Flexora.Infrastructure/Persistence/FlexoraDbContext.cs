@@ -39,6 +39,8 @@ public sealed class FlexoraDbContext
     public DbSet<BusinessCategory> BusinessCategories
         => Set<BusinessCategory>();
 
+    public DbSet<Enquiry> Enquiries => Set<Enquiry>();
+
     public DbSet<CatalogueItem> CatalogueItems => Set<CatalogueItem>();
 
     public DbSet<BusinessProfile> BusinessProfiles
@@ -114,6 +116,9 @@ public sealed class FlexoraDbContext
     private void ApplyTenantQueryFilters(
         ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Enquiry>()
+            .HasQueryFilter(e => CurrentTenantId.HasValue && e.TenantId == CurrentTenantId);
+
         modelBuilder.Entity<CatalogueItem>()
             .HasQueryFilter(item => CurrentTenantId.HasValue && item.TenantId == CurrentTenantId);
 

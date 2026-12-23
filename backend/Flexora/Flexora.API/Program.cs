@@ -1,3 +1,4 @@
+using System.Threading.RateLimiting;
 using Flexora.Application.Common.Interfaces;
 using Flexora.Infrastructure.Identity;
 using Flexora.Infrastructure.Persistence;
@@ -36,6 +37,18 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
     .AddEntityFrameworkStores<FlexoraDbContext>();
 
 builder.Services.AddBrowserSessions();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("enquiries", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "local",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
 var app = builder.Build();
 app.UseExceptionHandler();
 if (args.Contains("--seed-features"))
@@ -67,6 +80,8 @@ if (app.Environment.IsDevelopment())
     });
 }
 app.UseHttpsRedirection();
+app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

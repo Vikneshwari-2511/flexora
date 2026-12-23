@@ -162,7 +162,30 @@ public sealed class BrowserTests
         Assert.Equal(499.50m, card.GetProperty("price").GetDecimal());
         Assert.Equal(publicImage, card.GetProperty("imageUrl").GetString());
         Assert.False(card.TryGetProperty("tenantId", out _));
+        var submit = $"/api/v1/public/{slug}/enquiries";
+        var inbox = $"/api/v1/enquiries/{id}";
+        var general = new { name = "Guest", phone = "+919000000000", message = "வணக்கம்" };
+        var question = new { name = "Guest", email = "guest@example.com", message = "When available?", itemId = key };
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.PostAsJsonAsync(submit, general)).StatusCode);
+        await RefreshAsync(visitor);
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.PostAsJsonAsync(submit,
+            new { name = "Guest", message = "Missing contact" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await visitor.PostAsJsonAsync(submit,
+            new { general.name, general.phone, general.message, website = "spam" })).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await visitor.PostAsJsonAsync(submit, general)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await visitor.PostAsJsonAsync(submit, question)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(inbox)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(inbox)).StatusCode);
+        var saved = await owner.GetFromJsonAsync<JsonElement>(inbox + "?status=New");
+        Assert.Equal(2, saved.GetProperty("total").GetInt32());
+        var product = saved.GetProperty("items").EnumerateArray().Single(e => e.GetProperty("itemName").GetString() == "Cake");
+        var update = $"{inbox}/{product.GetProperty("id").GetGuid()}/status";
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PatchAsJsonAsync(update, new { status = "Closed" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.PatchAsJsonAsync(update, new { status = "Invalid" })).StatusCode);
+        foreach (var status in new[] { "Contacted", "Converted", "Closed" })
+            Assert.Equal(HttpStatusCode.NoContent, (await owner.PatchAsJsonAsync(update, new { status })).StatusCode);
         (await owner.PutAsJsonAsync(item, service)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.PostAsJsonAsync(submit, question)).StatusCode);
         Assert.Empty((await visitor.GetFromJsonAsync<JsonElement[]>(site))!);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(publicImage)).StatusCode);
         var state = await owner.GetFromJsonAsync<JsonElement>(path);
@@ -176,6 +199,8 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync(image)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(image)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync(item)).StatusCode);
+        var closed = await owner.GetFromJsonAsync<JsonElement>(inbox + "?status=Closed&size=1");
+        Assert.Equal("Cake", closed.GetProperty("items")[0].GetProperty("itemName").GetString());
         Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync(path, cake)).StatusCode);
     }
 
@@ -228,12 +253,16 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/unpublish", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site + "/catalogue")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.PostAsJsonAsync(site + "/enquiries",
+            new { name = "Guest", phone = "9000000000", message = "Hello" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
         await db.Subscriptions.IgnoreQueryFilters().Where(s => s.TenantId == id)
             .ExecuteUpdateAsync(x => x.SetProperty(s => s.Status, SubscriptionStatus.Paused));
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site + "/catalogue")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.PostAsJsonAsync(site + "/enquiries",
+            new { name = "Guest", phone = "9000000000", message = "Hello" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Upload(owner, id)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PutAsJsonAsync(path, data)).StatusCode);
@@ -285,6 +314,12 @@ public sealed class BrowserTests
             await VerifySubscriptions(owner, other, id, db);
             Assert.Equal(12, Directory.GetFiles(Path.Combine(root.FullName, id.ToString("N"))).Length);
             await VerifyWebsite(owner, other, visitor, db, id, slug, category.Id, email);
+            var attempts = new List<HttpStatusCode>();
+            for (int n = 0; n < 11; n++)
+                attempts.Add((await visitor.PostAsJsonAsync($"/api/v1/public/{slug}/enquiries",
+                    new { name = "Guest", message = "Hello", website = "spam" })).StatusCode);
+            Assert.Contains(HttpStatusCode.TooManyRequests, attempts);
+            Assert.Equal(2, await db.Enquiries.IgnoreQueryFilters().CountAsync(e => e.TenantId == id));
             Assert.Equal(3, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, false));
@@ -299,6 +334,7 @@ public sealed class BrowserTests
         {
             root.Delete(recursive: true);
             var ids = db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug).Select(t => t.Id);
+            await db.Enquiries.IgnoreQueryFilters().Where(e => ids.Contains(e.TenantId)).ExecuteDeleteAsync();
             await db.CatalogueItems.IgnoreQueryFilters().Where(i => ids.Contains(i.TenantId)).ExecuteDeleteAsync();
             await db.SubscriptionHistories.IgnoreQueryFilters().Where(h => ids.Contains(h.TenantId)).ExecuteDeleteAsync();
             await db.SubscriptionItems.IgnoreQueryFilters().Where(i => ids.Contains(i.TenantId)).ExecuteDeleteAsync();

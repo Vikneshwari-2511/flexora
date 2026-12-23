@@ -26,6 +26,13 @@ public sealed class CurrentTenantService : ICurrentTenantService
         Role = role;
     }
 
+    internal void BindPublicEnquiry(Guid id, string slug)
+    {
+        if (HasTenant || id == Guid.Empty) throw new TenantAccessException();
+        TenantId = id;
+        TenantSlug = slug;
+    }
+
     public Guid? TenantId { get; private set; }
     public string? TenantSlug { get; private set; }
     public TenantRole? Role { get; private set; }

@@ -42,7 +42,7 @@ public sealed class PlatformController(FlexoraDbContext db, IConfiguration confi
         });
     }
 
-    [HttpPost("{id:guid}/{actionName:regex(^(suspend|activate)$)}")]
+    [HttpPost("{id:guid}/{actionName:regex(^(suspend|activate|deactivate)$)}")]
     public async Task<IActionResult> Change(Guid id, string actionName, CancellationToken ct)
     {
         if (!Allowed(User, config)) return Forbid();
@@ -50,7 +50,9 @@ public sealed class PlatformController(FlexoraDbContext db, IConfiguration confi
         if (tenant is null) return NotFound();
         current.BindWithoutMembership(id, tenant.Slug);
         if (actionName == "suspend" && tenant.Status == TenantStatus.Active) tenant.Suspend();
-        else if (actionName == "activate" && tenant.Status == TenantStatus.Suspended) tenant.Activate();
+        else if (actionName == "activate" && tenant.Status is TenantStatus.Suspended or TenantStatus.Deactivated) tenant.Activate();
+        else if (actionName == "deactivate" && tenant.Status is TenantStatus.Active or TenantStatus.Suspended)
+            tenant.Deactivate();
         else return Conflict(new { error = "Business status changed. Refresh and try again." });
         await db.SaveChangesAsync(ct);
         return NoContent();

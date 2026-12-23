@@ -190,7 +190,8 @@ test('platform controls with simulated admin responses', async ({ page }) => {
   await page.route('**/api/v1/auth/csrf', r => r.fulfill({ json: { token: 'mock' } }));
   await page.route('**/api/v1/platform**', r => {
     if (r.request().method() === 'POST') {
-      status = r.request().url().endsWith('/suspend') ? 'Suspended' : 'Active';
+      const action = r.request().url().split('/').pop();
+      status = action === 'suspend' ? 'Suspended' : action === 'deactivate' ? 'Deactivated' : 'Active';
       return r.fulfill({ status: 204 });
     }
     return r.fulfill({ json: {
@@ -206,6 +207,11 @@ test('platform controls with simulated admin responses', async ({ page }) => {
   page.on('dialog', d => d.accept());
   await page.getByRole('button', { name: 'Suspend' }).click();
   await expect(page.getByText('Suspended', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reactivate' }).click();
+  await expect(page.getByText('Active', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
+  await expect(page.getByText('Deactivated', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Deactivate', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Reactivate' }).click();
   await expect(page.getByText('Active', { exact: true })).toBeVisible();
 });

@@ -326,6 +326,17 @@ public sealed class BrowserTests
             Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsync(suspend, null)).StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, (await other.PostAsync($"{platform}/{id}/activate", null)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(url)).StatusCode);
+            var deactivate = $"{platform}/{id}/deactivate";
+            Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync(deactivate, null)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await other.PostAsync(deactivate, null)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);
+            Assert.NotNull(await db.Tenants.IgnoreQueryFilters().Where(t => t.Id == id)
+                .Select(t => t.DeactivatedAt).SingleAsync());
+            Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsync(deactivate, null)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await other.PostAsync($"{platform}/{id}/activate", null)).StatusCode);
+            Assert.Null(await db.Tenants.IgnoreQueryFilters().Where(t => t.Id == id)
+                .Select(t => t.DeactivatedAt).SingleAsync());
+            Assert.Equal(HttpStatusCode.OK, (await owner.GetAsync(url)).StatusCode);
             settings["Platform:AdminUserId"] = null;
             Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(platform)).StatusCode);
             Assert.Equal(12, Directory.GetFiles(Path.Combine(root.FullName, id.ToString("N"))).Length);

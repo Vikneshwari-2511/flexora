@@ -41,6 +41,9 @@ interface Summary {
             <div><b>{{ shop.name }}</b><br>/{{ shop.slug }}</div>
             <span>{{ shop.status }}</span>
             @if (shop.status === 'Active' || shop.status === 'Suspended') {
+              <button class="danger" [disabled]="busy()" (click)="deactivate(shop)">Deactivate</button>
+            }
+            @if (['Active', 'Suspended', 'Deactivated'].includes(shop.status)) {
               <button [disabled]="busy()" (click)="change(shop)" [class.danger]="shop.status === 'Active'">
                 {{ shop.status === 'Active' ? 'Suspend' : 'Reactivate' }}
               </button>
@@ -91,6 +94,12 @@ export class Platform {
       this.data.set(null);
       this.error.set(problem(e));
     } finally { this.busy.set(false); }
+  }
+
+  deactivate(shop: Shop) {
+    if (confirm("Deactivate " + shop.name + " (/" + shop.slug + ")? Owner access and the public site will stop. Data and plan records will be kept.")) {
+      void this.load(this.page(), "platform/" + shop.id + "/deactivate");
+    }
   }
 
   change(shop: Shop) {

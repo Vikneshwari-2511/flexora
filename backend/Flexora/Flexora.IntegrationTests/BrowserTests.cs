@@ -69,6 +69,31 @@ public sealed class BrowserTests
         Assert.Single(competing, r => r.StatusCode == HttpStatusCode.Conflict);
     }
 
+    private static async Task VerifyTwoOwners(HttpClient first, HttpClient second, Guid firstId, Guid secondId)
+    {
+        foreach (var (client, own, foreign) in new[] { (first, firstId, secondId), (second, secondId, firstId) })
+        {
+            var list = await client.GetFromJsonAsync<JsonElement[]>(Business);
+            Assert.Equal(own, Assert.Single(list!).GetProperty("id").GetGuid());
+            var profile = $"{Business}/{own}/profile";
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(profile)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await Upload(client, own)).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Business}/{foreign}/profile")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/subscriptions/{foreign}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/enquiries/{foreign}")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync($"{Business}/{foreign}/profile/publish", null)).StatusCode);
+        }
+
+        var codes = new[] { "WEBSITE" };
+        var path = "/api/v1/subscriptions/";
+        var quote = await first.PostAsJsonAsync(path + firstId + "/preview", new { codes });
+        var token = (await quote.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        var replay = await second.PostAsJsonAsync(path + secondId + "/confirm", new { codes, token });
+        Assert.Equal(HttpStatusCode.Conflict, replay.StatusCode);
+        var unchanged = await second.GetFromJsonAsync<JsonElement>(path + secondId);
+        Assert.Equal("None", unchanged.GetProperty("status").GetString());
+    }
+
     private static async Task VerifySubscriptions(HttpClient owner, HttpClient other, Guid id, FlexoraDbContext db)
     {
         var path = "/api/v1/subscriptions/" + id;
@@ -244,6 +269,28 @@ public sealed class BrowserTests
         var logo = page.GetProperty("logoUrl").GetString();
         Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"{site}/media/{stored[10]}")).StatusCode);
+        // The identical eleventh photo must return on upgrade without a new upload.
+        async Task SelectGalleryPlan(string[] codes)
+        {
+            var route = $"/api/v1/subscriptions/{id}";
+            var previewResponse = await owner.PostAsJsonAsync(route + "/preview", new { codes });
+            previewResponse.EnsureSuccessStatusCode();
+            var body = await previewResponse.Content.ReadFromJsonAsync<JsonElement>();
+            var planToken = body.GetProperty("token").GetString();
+            (await owner.PostAsJsonAsync(route + "/confirm", new { codes, token = planToken })).EnsureSuccessStatusCode();
+        }
+        var hidden = $"{site}/media/{stored[10]}";
+        var privatePhoto = $"{path}/media/{stored[10]}";
+        var original = await owner.GetByteArrayAsync(privatePhoto);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(privatePhoto)).StatusCode);
+        await SelectGalleryPlan(["WEBSITE", "EXTENDED_GALLERY"]);
+        Assert.Equal(original, await visitor.GetByteArrayAsync(hidden));
+        var expanded = await visitor.GetFromJsonAsync<JsonElement>(site);
+        Assert.Equal(11, expanded.GetProperty("galleryUrls").GetArrayLength());
+        await SelectGalleryPlan(["WEBSITE"]);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(hidden)).StatusCode);
+        Assert.Equal(original, await owner.GetByteArrayAsync(privatePhoto));
+        Assert.Equal(HttpStatusCode.Conflict, (await Upload(owner, id)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"{path}/media/{stored[0]}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"{site}/media/{stored[0]}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync($"{site}/media/{stored[10]}")).StatusCode);
@@ -309,6 +356,7 @@ public sealed class BrowserTests
         var slug = "demo-" + Guid.NewGuid().ToString("N");
         var email = slug + "@example.com";
         var secondEmail = "second-" + email;
+        var secondSlug = "second-" + slug;
         var category = new BusinessCategory("Studio", Guid.NewGuid().ToString("N"));
         db.Add(category);
         await db.SaveChangesAsync();
@@ -331,6 +379,13 @@ public sealed class BrowserTests
             var id = result.GetProperty("id").GetGuid();
             using var visitor = factory.CreateClient(options);
             Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync($"{Business}/{id}/profile/publish", null)).StatusCode);
+            var second = await other.PostAsJsonAsync(Business, new
+            {
+                name = "Second Bakery", slug = secondSlug, categoryId = category.Id
+            });
+            Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+            var secondId = (await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+            await VerifyTwoOwners(owner, other, id, secondId);
             await VerifySubscriptions(owner, other, id, db);
             const string platform = "/api/v1/platform";
             var suspend = $"{platform}/{id}/suspend";
@@ -367,7 +422,7 @@ public sealed class BrowserTests
                     new { name = "Guest", message = "Hello", website = "spam" })).StatusCode);
             Assert.Contains(HttpStatusCode.TooManyRequests, attempts);
             Assert.Equal(2, await db.Enquiries.IgnoreQueryFilters().CountAsync(e => e.TenantId == id));
-            Assert.Equal(5, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
+            Assert.Equal(7, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, false));
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);
@@ -380,7 +435,7 @@ public sealed class BrowserTests
         finally
         {
             root.Delete(recursive: true);
-            var ids = db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug).Select(t => t.Id);
+            var ids = db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug || t.Slug == secondSlug).Select(t => t.Id);
             await db.Enquiries.IgnoreQueryFilters().Where(e => ids.Contains(e.TenantId)).ExecuteDeleteAsync();
             await db.CatalogueItems.IgnoreQueryFilters().Where(i => ids.Contains(i.TenantId)).ExecuteDeleteAsync();
             await db.SubscriptionHistories.IgnoreQueryFilters().Where(h => ids.Contains(h.TenantId)).ExecuteDeleteAsync();
@@ -388,7 +443,7 @@ public sealed class BrowserTests
             await db.Subscriptions.IgnoreQueryFilters().Where(s => ids.Contains(s.TenantId)).ExecuteDeleteAsync();
             await db.BusinessProfiles.IgnoreQueryFilters().Where(p => ids.Contains(p.TenantId)).ExecuteDeleteAsync();
             await db.TenantMembers.IgnoreQueryFilters().Where(m => ids.Contains(m.TenantId)).ExecuteDeleteAsync();
-            await db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug).ExecuteDeleteAsync();
+            await db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug || t.Slug == secondSlug).ExecuteDeleteAsync();
             await db.Users.Where(u => u.Email == email || u.Email == secondEmail).ExecuteDeleteAsync();
             await db.BusinessCategories.Where(c => c.Id == category.Id).ExecuteDeleteAsync();
         }

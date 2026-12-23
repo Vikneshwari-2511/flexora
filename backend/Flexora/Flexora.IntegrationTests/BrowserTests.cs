@@ -43,14 +43,14 @@ public sealed class BrowserTests
     }
 
     private static async Task<HttpResponseMessage> Upload(HttpClient client, Guid id,
-        string kind = "gallery", bool valid = true)
+        string kind = "gallery", bool valid = true, string? url = null)
     {
         var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var body = new MultipartFormDataContent();
         var file = new ByteArrayContent(valid ? png : "not an image"u8.ToArray());
         file.Headers.ContentType = new("image/png");
         body.Add(file, "file", "../ignored.png");
-        return await client.PostAsync($"{Business}/{id}/profile/media/{kind}", body);
+        return await client.PostAsync(url ?? $"{Business}/{id}/profile/media/{kind}", body);
     }
 
     private static async Task VerifyUploads(HttpClient owner, HttpClient other, Guid id)
@@ -138,6 +138,47 @@ public sealed class BrowserTests
         await Check(199, 10);
     }
 
+    private static async Task VerifyCatalogue(HttpClient owner, HttpClient other, HttpClient visitor,
+        Guid id, string slug)
+    {
+        var path = $"{Business}/{id}/catalogue";
+        var site = $"/api/v1/public/{slug}/catalogue";
+        var cake = new { kind = "Product", name = "Cake", price = 499.50m, isEnabled = true, isAvailable = false };
+        var service = new { kind = "Service", name = "Consultation", isEnabled = false, isAvailable = true };
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(path, cake)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await visitor.GetAsync(path)).StatusCode);
+        var created = await owner.PostAsJsonAsync(path, cake);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var key = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        var item = $"{path}/{key}";
+        var image = item + "/image";
+        var publicImage = $"{site}/{key}/image";
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync(item)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Upload(owner, id, url: image)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(image)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(publicImage)).StatusCode);
+        var card = Assert.Single((await visitor.GetFromJsonAsync<JsonElement[]>(site))!);
+        Assert.False(card.GetProperty("isAvailable").GetBoolean());
+        Assert.Equal(499.50m, card.GetProperty("price").GetDecimal());
+        Assert.Equal(publicImage, card.GetProperty("imageUrl").GetString());
+        Assert.False(card.TryGetProperty("tenantId", out _));
+        (await owner.PutAsJsonAsync(item, service)).EnsureSuccessStatusCode();
+        Assert.Empty((await visitor.GetFromJsonAsync<JsonElement[]>(site))!);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(publicImage)).StatusCode);
+        var state = await owner.GetFromJsonAsync<JsonElement>(path);
+        Assert.Equal(5, state.GetProperty("limit").GetInt32());
+        Assert.Equal("Service", state.GetProperty("items")[0].GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.Null, state.GetProperty("items")[0].GetProperty("price").ValueKind);
+        for (int i = 0; i < 3; i++) (await owner.PostAsJsonAsync(path, cake)).EnsureSuccessStatusCode();
+        var race = await Task.WhenAll(owner.PostAsJsonAsync(path, cake), owner.PostAsJsonAsync(path, cake));
+        Assert.Single(race, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Single(race, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync(image)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(image)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync(item)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync(path, cake)).StatusCode);
+    }
+
     private static async Task VerifyWebsite(HttpClient owner, HttpClient other, HttpClient visitor,
         FlexoraDbContext db, Guid id, string slug, Guid categoryId, string login)
     {
@@ -167,6 +208,7 @@ public sealed class BrowserTests
         Assert.Equal("Chennai Studio", preview.GetProperty("content").GetProperty("name").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
+        await VerifyCatalogue(owner, other, visitor, id, slug);
         var page = await visitor.GetFromJsonAsync<JsonElement>(site);
         Assert.Equal("வணக்கம்", page.GetProperty("description").GetString());
         Assert.Equal("Chennai", page.GetProperty("address").GetProperty("city").GetString());
@@ -185,11 +227,13 @@ public sealed class BrowserTests
         Assert.False(page.TryGetProperty("subscription", out _));
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/unpublish", null)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site + "/catalogue")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
         await db.Subscriptions.IgnoreQueryFilters().Where(s => s.TenantId == id)
             .ExecuteUpdateAsync(x => x.SetProperty(s => s.Status, SubscriptionStatus.Paused));
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site + "/catalogue")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Upload(owner, id)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PutAsJsonAsync(path, data)).StatusCode);
@@ -255,6 +299,7 @@ public sealed class BrowserTests
         {
             root.Delete(recursive: true);
             var ids = db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug).Select(t => t.Id);
+            await db.CatalogueItems.IgnoreQueryFilters().Where(i => ids.Contains(i.TenantId)).ExecuteDeleteAsync();
             await db.SubscriptionHistories.IgnoreQueryFilters().Where(h => ids.Contains(h.TenantId)).ExecuteDeleteAsync();
             await db.SubscriptionItems.IgnoreQueryFilters().Where(i => ids.Contains(i.TenantId)).ExecuteDeleteAsync();
             await db.Subscriptions.IgnoreQueryFilters().Where(s => ids.Contains(s.TenantId)).ExecuteDeleteAsync();

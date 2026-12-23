@@ -23,7 +23,7 @@ public sealed class WebsiteAccess(FlexoraDbContext db, CurrentTenantService curr
     public async Task<bool> CanPublishAsync(Tenant tenant, CancellationToken ct) =>
         (await MediaPlanAsync(tenant, ct)).Enabled;
 
-    public async Task<(bool Enabled, int Limit)> MediaPlanAsync(Tenant tenant, CancellationToken ct)
+    public async Task<(bool Enabled, int Limit, int CatalogueLimit)> MediaPlanAsync(Tenant tenant, CancellationToken ct)
     {
         // Public requests have no membership. Never bind a public visitor as a tenant user.
         var query = db.Subscriptions.AsNoTracking();
@@ -34,8 +34,10 @@ public sealed class WebsiteAccess(FlexoraDbContext db, CurrentTenantService curr
             .AsSplitQuery().SingleOrDefaultAsync(ct);
         var service = new FeatureEntitlementService();
         if (subscription == null || !service.HasFeatureAccess(tenant, subscription, FeatureCodes.Website))
-            return (false, 0);
+            return (false, 0, 0);
         return (true, (int)Math.Min(int.MaxValue, service.GetEffectiveLimit(tenant, subscription,
-            FeatureLimitCodes.MaxGalleryImages, FeatureLimitUnit.Count)));
+            FeatureLimitCodes.MaxGalleryImages, FeatureLimitUnit.Count)),
+            (int)Math.Min(int.MaxValue, service.GetEffectiveLimit(tenant, subscription,
+                FeatureLimitCodes.MaxCatalogueItems, FeatureLimitUnit.Count)));
     }
 }

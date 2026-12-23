@@ -1,23 +1,52 @@
+using Flexora.Application.Common.Interfaces;
+using Flexora.Infrastructure.Identity;
+using Flexora.Infrastructure.Persistence;
+using Flexora.Infrastructure.Persistence.Interceptors;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
-
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
+builder.Services.AddScoped<TenantValidationInterceptor>();
+builder.Services.AddScoped<AuditInterceptor>();
+
+builder.Services.AddDbContext<FlexoraDbContext>((services, options) =>
+{
+    var connection = builder.Configuration.GetConnectionString("Flexora")
+        ?? throw new InvalidOperationException("Set ConnectionStrings:Flexora in API user secrets.");
+    options.UseNpgsql(connection)
+        .AddInterceptors(services.GetRequiredService<TenantValidationInterceptor>(),
+                         services.GetRequiredService<AuditInterceptor>());
+});
+
+builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
+    options.User.RequireUniqueEmail = true)
+    .AddEntityFrameworkStores<FlexoraDbContext>();
 
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.MapGet("/health/db", async (FlexoraDbContext db, CancellationToken ct) =>
+    {
+        try
+        {
+            await db.BusinessCategories.AnyAsync(ct);
+            return Results.Ok(new { status = "ready" });
+        }
+        catch (System.Data.Common.DbException)
+        {
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+    });
 }
-
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
-
 app.MapControllers();
-
 app.Run();
+
+public partial class Program { }

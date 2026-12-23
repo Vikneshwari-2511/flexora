@@ -1,4 +1,4 @@
-﻿using Flexora.Application.Common.Interfaces;
+using Flexora.Application.Common.Interfaces;
 using Flexora.Domain.Entities.Businesses;
 using Flexora.Domain.Entities.Subscriptions;
 using Flexora.Domain.Entities.Tenants;
@@ -108,11 +108,6 @@ public sealed class FlexoraDbContext
             .Property(entity => entity.TenantId)
             .IsConcurrencyToken();
 
-        modelBuilder.Entity<BusinessProfile>()
-            .OwnsOne(profile => profile.Address)
-            .Property<Guid?>("TenantId")
-            .HasColumnName("tenant_id")
-            .IsConcurrencyToken();
     }
     private void ApplyTenantQueryFilters(
         ModelBuilder modelBuilder)
@@ -120,31 +115,31 @@ public sealed class FlexoraDbContext
         modelBuilder.Entity<Tenant>()
             .HasQueryFilter(tenant =>
                 CurrentTenantId.HasValue &&
-                tenant.Id == CurrentTenantId.Value);
+                tenant.Id == CurrentTenantId);
 
         modelBuilder.Entity<TenantMember>()
             .HasQueryFilter(member =>
                 CurrentTenantId.HasValue &&
-                member.TenantId == CurrentTenantId.Value);
+                member.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<BusinessProfile>()
             .HasQueryFilter(profile =>
                 CurrentTenantId.HasValue &&
-                profile.TenantId == CurrentTenantId.Value);
+                profile.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<Subscription>()
             .HasQueryFilter(subscription =>
                 CurrentTenantId.HasValue &&
-                subscription.TenantId == CurrentTenantId.Value);
+                subscription.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<SubscriptionItem>()
             .HasQueryFilter(item =>
                 CurrentTenantId.HasValue &&
-                item.TenantId == CurrentTenantId.Value);
+                item.TenantId == CurrentTenantId);
 
         modelBuilder.Entity<SubscriptionHistory>()
             .HasQueryFilter(history =>
                 CurrentTenantId.HasValue &&
-                history.TenantId == CurrentTenantId.Value);
+                history.TenantId == CurrentTenantId);
     }
 }

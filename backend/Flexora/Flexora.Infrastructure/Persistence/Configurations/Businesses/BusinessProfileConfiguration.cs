@@ -1,4 +1,4 @@
-﻿using Flexora.Domain.Entities.Businesses;
+using Flexora.Domain.Entities.Businesses;
 using Flexora.Domain.ValueObjects;
 using Flexora.Infrastructure.Persistence.Comparers;
 using Flexora.Infrastructure.Persistence.Configurations.Common;
@@ -78,8 +78,10 @@ public sealed class BusinessProfileConfiguration
     private static void ConfigureAddress(
         EntityTypeBuilder<BusinessProfile> builder)
     {
-        builder.OwnsOne(profile => profile.Address, address =>
+        builder.ComplexProperty(profile => profile.Address, address =>
         {
+            address.IsRequired(false);
+            address.Property<bool>("IsPresent").HasColumnName("address_present").IsRequired();
             address.Property(value => value.AddressLine)
                 .HasColumnName("address_line")
                 .HasMaxLength(500);
@@ -101,8 +103,6 @@ public sealed class BusinessProfileConfiguration
                 .HasMaxLength(15);
         });
 
-        builder.Navigation(profile => profile.Address)
-            .IsRequired(false);
     }
 
     private static void ConfigureSocialLinks(

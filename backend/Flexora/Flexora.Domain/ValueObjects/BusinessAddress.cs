@@ -1,7 +1,10 @@
-﻿namespace Flexora.Domain.ValueObjects;
+namespace Flexora.Domain.ValueObjects;
 
 public sealed record BusinessAddress
 {
+    // Distinguishes an optional address from a missing one when every field is nullable.
+    private bool IsPresent { get; init; } = true;
+
     public string? AddressLine { get; private init; }
 
     public string? City { get; private init; }

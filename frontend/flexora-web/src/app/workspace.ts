@@ -10,10 +10,10 @@ import {
 import { Api, Business, Plan, problem } from './api';
 import { Profile, Catalogue, Item, Inbox } from './models';
 import { Editor } from './editor';
-import { Storefront } from './storefront';
+import { Designer } from './designer';
 @Component({
   selector: 'app-workspace',
-  imports: [Editor, Storefront, ReactiveFormsModule, FormsModule],
+  imports: [Editor, Designer, ReactiveFormsModule, FormsModule],
   templateUrl: './workspace.html',
 })
 export class Workspace {
@@ -110,6 +110,9 @@ export class Workspace {
   }
   go(tab: string) {
     if (this.busy()) return;
+    if (tab === this.tab()) return;
+    if (this.dirty() && !window.confirm('Discard unsaved design changes?')) return;
+    this.dirty.set(false);
     this.tab.set(tab);
     this.error.set('');
     this.notice.set('');
@@ -121,6 +124,14 @@ export class Workspace {
       await this.api.write('PUT', this.root() + '/profile', data);
       await this.refresh();
     }, 'Profile saved.');
+  }
+  dirty = signal(false);
+  saveDesign(data: object) {
+    void this.run(async () => {
+      await this.api.write('PUT', this.root() + '/profile/design', data);
+      await this.refresh();
+      this.dirty.set(false);
+    }, 'Design saved.');
   }
   publish() {
     const removing = this.profile()!.isPublished;

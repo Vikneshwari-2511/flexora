@@ -312,7 +312,9 @@
               }
               <button
                 class="btn"
-                [disabled]="busy() || (!p.websiteEnabled && !p.isPublished)"
+                [disabled]="
+                  busy() || (dirty() && !p.isPublished) || (!p.websiteEnabled && !p.isPublished)
+                "
                 (click)="publish()"
               >
                 {{ p.isPublished ? 'Unpublish' : 'Publish website' }}
@@ -323,7 +325,16 @@
               site appear immediately.
             </p>
           </div>
-          <app-storefront [preview]="true" [site]="preview()" [items]="visible()" />
+          @if (dirty()) {
+            <p role="status">Unsaved preview. Save your design before publishing.</p>
+          }
+          <app-designer
+            [profile]="p"
+            [busy]="busy()"
+            [items]="visible()"
+            (dirty)="dirty.set($event)"
+            (save)="saveDesign($event)"
+          />
         }
       }
     }

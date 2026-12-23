@@ -13,6 +13,35 @@ public class BusinessProfile : AuditableEntity, ITenantEntity
 
     public Guid BusinessCategoryId { get; private set; }
 
+    public string Template { get; private set; } = "Classic";
+    public string BrandColor { get; private set; } = "#006958";
+    public string HeadingFont { get; private set; } = "Modern";
+    public string? Headline { get; private set; }
+    public string? TamilHeadline { get; private set; }
+    public string? TamilDescription { get; private set; }
+    public Guid? BannerId { get; private set; }
+
+    public void Customize(string template, string brandColor, string headingFont,
+        string? headline, string? tamilHeadline, string? tamilDescription, Guid? bannerId)
+    {
+        if (template is not ("Classic" or "Studio" or "Market") ||
+            headingFont is not ("Modern" or "Editorial" or "Traditional"))
+            throw new ArgumentException("Select a supported template and heading font.");
+        if (brandColor == null || !Regex.IsMatch(brandColor, @"\A#[0-9a-fA-F]{6}\z"))
+            throw new ArgumentException("Use a six-digit hex colour.");
+        if (headline?.Length > 120 || tamilHeadline?.Length > 120 || tamilDescription?.Length > 2000)
+            throw new ArgumentException("Headlines allow 120 characters and descriptions allow 2000.");
+        if (bannerId.HasValue && !_gallery.Contains(bannerId.Value))
+            throw new ArgumentException("Select a photo from this gallery.");
+        Template = template;
+        BrandColor = brandColor;
+        HeadingFont = headingFont;
+        Headline = headline?.Trim();
+        TamilHeadline = tamilHeadline?.Trim();
+        TamilDescription = tamilDescription?.Trim();
+        BannerId = bannerId;
+    }
+
     public bool IsPublished { get; private set; }
 
     public void Publish() => IsPublished = true;
@@ -41,7 +70,11 @@ public class BusinessProfile : AuditableEntity, ITenantEntity
         _gallery.Add(mediaId);
     }
 
-    public bool RemoveImage(Guid mediaId) => _gallery.Remove(mediaId);
+    public bool RemoveImage(Guid mediaId)
+    {
+        if (BannerId == mediaId) BannerId = null;
+        return _gallery.Remove(mediaId);
+    }
 
     public string TimeZone { get; private set; } = "Asia/Kolkata";
 

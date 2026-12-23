@@ -8,6 +8,13 @@ export interface Hours {
   closingTime: string | null;
 }
 export interface Site {
+  template: string;
+  brandColor: string;
+  headingFont: string;
+  headline: string | null;
+  tamilHeadline: string | null;
+  tamilDescription: string | null;
+  bannerUrl: string | null;
   name: string;
   slug: string;
   category: string;
@@ -24,6 +31,7 @@ export interface Site {
   workingHours: Hours[];
 }
 export interface Profile {
+  bannerId: string | null;
   categoryId: string;
   websiteEnabled: boolean;
   isPublished: boolean;

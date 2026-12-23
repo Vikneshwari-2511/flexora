@@ -14,7 +14,16 @@ export class Storefront {
   items = input.required<Item[]>();
   preview = input(false);
   api = inject(Api);
+  tamil = signal(false);
   days = days;
+  tamilDays = ['ஞாயிறு', 'திங்கள்', 'செவ்வாய்', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'];
+  light = computed(() => {
+    const hex = this.site().brandColor.slice(1);
+    const rgb = [0, 2, 4]
+      .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722 > 0.179;
+  });
   links = socialKeys;
   address = computed(() => {
     const a = this.site().address;

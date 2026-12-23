@@ -76,6 +76,18 @@ namespace Flexora.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("BannerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("banner_id");
+
+                    b.Property<string>("BrandColor")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasDefaultValue("#006958")
+                        .HasColumnName("brand_color");
+
                     b.Property<Guid>("BusinessCategoryId")
                         .HasColumnType("uuid")
                         .HasColumnName("business_category_id");
@@ -98,6 +110,19 @@ namespace Flexora.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
+                    b.Property<string>("HeadingFont")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Modern")
+                        .HasColumnName("heading_font");
+
+                    b.Property<string>("Headline")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("headline");
+
                     b.Property<bool>("IsPublished")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -116,6 +141,24 @@ namespace Flexora.Infrastructure.Persistence.Migrations
                     b.Property<string>("SocialLinks")
                         .HasColumnType("jsonb")
                         .HasColumnName("social_links");
+
+                    b.Property<string>("TamilDescription")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("tamil_description");
+
+                    b.Property<string>("TamilHeadline")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("tamil_headline");
+
+                    b.Property<string>("Template")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Classic")
+                        .HasColumnName("template");
 
                     b.Property<Guid>("TenantId")
                         .IsConcurrencyToken()

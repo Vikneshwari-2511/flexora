@@ -1,60 +1,101 @@
 @let s = site();
-<div class="store">
-  <div class="cover">
-    @if (s.logoUrl) {
-      <img [src]="s.logoUrl" [alt]="s.name + ' logo'" />
+@let ta = tamil();
+<div
+  class="store"
+  [attr.lang]="ta ? 'ta' : 'en'"
+  [attr.data-layout]="s.template"
+  [attr.data-font]="s.headingFont"
+  [style.--accent]="s.brandColor"
+  [style.--contrast]="light() ? '#000' : '#fff'"
+>
+  <div class="language">
+    <button [attr.aria-pressed]="!ta" (click)="tamil.set(false)">English</button
+    ><button lang="ta" [attr.aria-pressed]="ta" (click)="tamil.set(true)">தமிழ்</button>
+  </div>
+  <div class="cover" [class.has-photo]="s.bannerUrl">
+    @if (s.bannerUrl) {
+      <img class="banner" [src]="s.bannerUrl" alt="" />
     }
-    <div class="eyebrow">{{ s.category }}</div>
-    <h1>{{ s.name }}</h1>
-    @if (s.description) {
-      <p class="copy">{{ s.description }}</p>
-    }
-    <div class="tools">
-      @if (s.whatsAppUrl) {
-        <a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
+    <div class="intro">
+      @if (s.logoUrl) {
+        <img [src]="s.logoUrl" [alt]="s.name + ' logo'" />
       }
-      @if (s.phone) {
-        <a class="plain" [href]="'tel:' + s.phone">{{ s.phone }}</a>
+      <div class="eyebrow">{{ s.category }}</div>
+      <h1>{{ s.name }}</h1>
+      @if ((ta && s.tamilHeadline) || s.headline) {
+        <h2>{{ (ta && s.tamilHeadline) || s.headline }}</h2>
       }
-      @if (s.email) {
-        <a class="plain" [href]="'mailto:' + s.email">{{ s.email }}</a>
+      @if ((ta && s.tamilDescription) || s.description) {
+        <p class="copy">{{ (ta && s.tamilDescription) || s.description }}</p>
       }
+      <div class="tools">
+        @if (s.whatsAppUrl) {
+          <a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
+        }
+        @if (s.phone) {
+          <a class="plain" [href]="'tel:' + s.phone">{{ s.phone }}</a>
+        }
+        @if (s.email) {
+          <a class="plain" [href]="'mailto:' + s.email">{{ s.email }}</a>
+        }
+      </div>
     </div>
   </div>
   @if (s.galleryUrls.length) {
-    <h3>Gallery</h3>
-    <div class="tiles">
-      @for (url of s.galleryUrls; track url) {
-        <a [href]="url" target="_blank" rel="noopener"
-          ><img [src]="url" loading="lazy" [alt]="s.name + ' photo ' + ($index + 1)"
-        /></a>
-      }
-    </div>
+    <section class="photos">
+      <h3>{{ ta ? 'புகைப்படங்கள்' : 'Gallery' }}</h3>
+      <div class="tiles">
+        @for (url of s.galleryUrls; track url) {
+          <a [href]="url" target="_blank" rel="noopener"
+            ><img [src]="url" loading="lazy" [alt]="s.name + ' photo ' + ($index + 1)"
+          /></a>
+        }
+      </div>
+    </section>
   }
   @if (items().length) {
-    <h3>Products & services</h3>
-    <div class="cards">
-      @for (i of items(); track i.id) {
-        <article class="box">
-          @if (i.imageUrl) {
-            <img [src]="i.imageUrl" [alt]="i.name" />
-          }
-          <small>{{ i.kind }} · {{ i.isAvailable ? 'Available' : 'Currently unavailable' }}</small>
-          <h4>{{ i.name }}</h4>
-          <p class="copy">{{ i.description }}</p>
-          <div class="tools">
-            <strong>{{ i.price === null ? 'Contact for price' : '₹' + i.price }}</strong>
-            @if (!preview()) {
-              <button class="plain" (click)="ask(i)">Enquire →</button>
+    <section class="products">
+      <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : 'Products & services' }}</h3>
+      <div class="cards">
+        @for (i of items(); track i.id) {
+          <article class="box">
+            @if (i.imageUrl) {
+              <img [src]="i.imageUrl" [alt]="i.name" />
             }
-          </div>
-        </article>
-      }
-    </div>
+            <small
+              >{{ ta ? (i.kind === 'Product' ? 'பொருள்' : 'சேவை') : i.kind }} ·
+              {{
+                i.isAvailable
+                  ? ta
+                    ? 'கிடைக்கும்'
+                    : 'Available'
+                  : ta
+                    ? 'தற்போது கிடைக்காது'
+                    : 'Currently unavailable'
+              }}</small
+            >
+            <h4>{{ i.name }}</h4>
+            <p class="copy">{{ i.description }}</p>
+            <div class="tools">
+              <strong>{{
+                i.price === null
+                  ? ta
+                    ? 'விலைக்கு தொடர்பு கொள்ளவும்'
+                    : 'Contact for price'
+                  : '₹' + i.price
+              }}</strong>
+              @if (!preview()) {
+                <button class="plain" (click)="ask(i)">{{ ta ? 'விசாரிக்க' : 'Enquire' }} →</button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </section>
   }
   <div class="contact-grid">
     <div>
-      <h3>Get in touch</h3>
+      <h3>{{ ta ? 'தொடர்புக்கு' : 'Get in touch' }}</h3>
       <p>{{ address() }}</p>
       @for (link of links; track link) {
         @if (s.socialLinks?.[link]; as href) {
@@ -62,13 +103,15 @@
         }
       }
       @if (s.workingHours.length) {
-        <h4>Hours · {{ s.timeZone }}</h4>
+        <h4>{{ ta ? 'நேரம்' : 'Hours' }} · {{ s.timeZone }}</h4>
         @for (h of s.workingHours; track h.day) {
           <div class="line">
-            {{ days[h.day]
+            {{ (ta ? tamilDays : days)[h.day]
             }}<b>{{
               h.isClosed
-                ? 'Closed'
+                ? ta
+                  ? 'விடுமுறை'
+                  : 'Closed'
                 : h.openingTime?.slice(0, 5) + ' – ' + h.closingTime?.slice(0, 5)
             }}</b>
           </div>
@@ -79,43 +122,46 @@
       <p class="box">Visitors can send enquiries here once the website is live.</p>
     } @else {
       <form class="box" [formGroup]="form" (ngSubmit)="send()">
-        <h4>Send an enquiry</h4>
+        <h4>{{ ta ? 'விசாரணை அனுப்பவும்' : 'Send an enquiry' }}</h4>
         <label
-          >Your name<input
-            id="visitor-name"
-            formControlName="name"
-            maxlength="100"
-            autocomplete="name"
+          >{{ ta ? 'உங்கள் பெயர்' : 'Your name'
+          }}<input id="visitor-name" formControlName="name" maxlength="100" autocomplete="name"
         /></label>
         <label
-          >Phone<input type="tel" formControlName="phone" maxlength="16" autocomplete="tel"
+          >{{ ta ? 'தொலைபேசி' : 'Phone'
+          }}<input type="tel" formControlName="phone" maxlength="16" autocomplete="tel"
         /></label>
         <label
-          >Email<input
+          >{{ ta ? 'மின்னஞ்சல்' : 'Email'
+          }}<input
             type="email"
             formControlName="email"
             maxlength="254"
             autocomplete="email" /></label
-        ><small>Provide a phone number or email.</small>
+        ><small>{{
+          ta ? 'தொலைபேசி எண் அல்லது மின்னஞ்சலை வழங்கவும்.' : 'Provide a phone number or email.'
+        }}</small>
         <label
-          >Interested in<select formControlName="itemId">
-            <option value="">General enquiry</option>
+          >{{ ta ? 'விருப்பம்' : 'Interested in'
+          }}<select formControlName="itemId">
+            <option value="">{{ ta ? 'பொது விசாரணை' : 'General enquiry' }}</option>
             @for (i of items(); track i.id) {
               <option [value]="i.id">{{ i.name }}</option>
             }
           </select></label
         >
         <label
-          >Message<textarea formControlName="message" maxlength="2000" rows="3"></textarea>
+          >{{ ta ? 'செய்தி' : 'Message'
+          }}<textarea formControlName="message" maxlength="2000" rows="3"></textarea>
         </label>
         <input hidden type="hidden" autocomplete="off" formControlName="website" />
         @if (error()) {
           <p role="alert">{{ error() }}</p>
         }
         @if (sent()) {
-          <p role="status">Enquiry sent to {{ s.name }}.</p>
+          <p role="status">{{ ta ? 'விசாரணை அனுப்பப்பட்டது.' : 'Enquiry sent to ' + s.name + '.' }}</p>
         }
-        <button class="btn" [disabled]="busy()">Send enquiry →</button>
+        <button class="btn" [disabled]="busy()">{{ ta ? 'அனுப்பவும்' : 'Send enquiry' }} →</button>
       </form>
     }
   </div>

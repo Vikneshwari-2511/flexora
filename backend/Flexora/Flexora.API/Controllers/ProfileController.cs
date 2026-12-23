@@ -24,6 +24,9 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
     private static object PublicFields(BusinessProfile p, int limit, bool preview = false) => new
     {
         p.Tenant.Name, p.Tenant.Slug, category = p.BusinessCategory.Name,
+        p.Template, p.BrandColor, p.HeadingFont, p.Headline, p.TamilHeadline, p.TamilDescription,
+        bannerUrl = p.BannerId is Guid image && p.Gallery.Take(limit).Contains(image)
+            ? MediaUrl(p, image, preview) : null,
         p.Description, p.Email, p.Phone, p.WhatsAppNumber,
         whatsAppUrl = p.WhatsAppNumber is string number ? "https://wa.me/" + number.TrimStart('+') : null,
         p.Address, p.SocialLinks, p.TimeZone, p.WorkingHours,
@@ -38,7 +41,7 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
         if (profile is null) return NotFound();
         var plan = await access.MediaPlanAsync(profile.Tenant, ct);
         return Ok(new { profile.IsPublished, categoryId = profile.BusinessCategoryId,
-            websiteEnabled = plan.Enabled, galleryLimit = plan.Limit, profile.LogoMediaId, profile.Gallery,
+            websiteEnabled = plan.Enabled, galleryLimit = plan.Limit, profile.LogoMediaId, profile.Gallery, profile.BannerId,
             content = PublicFields(profile, profile.Gallery.Count, true) });
     }
 
@@ -53,6 +56,30 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
         try { input.Apply(profile); }
         catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
         await db.SaveChangesAsync(ct);
+        return NoContent();
+    }
+
+    public sealed record Design(string Template, string BrandColor, string HeadingFont,
+        string? Headline, string? TamilHeadline, string? TamilDescription, Guid? BannerId);
+
+    [HttpPut("design")]
+    public async Task<IActionResult> DesignWebsite(Guid id, Design input, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var profile = await LockedProfile(id, ct);
+        if (profile == null) return NotFound();
+        var plan = await access.MediaPlanAsync(profile.Tenant, ct);
+        if (!plan.Enabled) return Forbid();
+        if (input.BannerId is Guid image && !profile.Gallery.Take(plan.Limit).Contains(image))
+            return BadRequest(new { error = "Choose a photo included in your plan." });
+        try
+        {
+            profile.Customize(input.Template, input.BrandColor, input.HeadingFont,
+                input.Headline, input.TamilHeadline, input.TamilDescription, input.BannerId);
+        }
+        catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return NoContent();
     }
 

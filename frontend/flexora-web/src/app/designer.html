@@ -1,0 +1,105 @@
+<form
+  class="design box"
+  [formGroup]="form"
+  (input)="dirty.emit(true)"
+  (change)="dirty.emit(true)"
+  (ngSubmit)="submit()"
+>
+  <fieldset [disabled]="busy() || !profile().websiteEnabled">
+    <legend>Website design</legend>
+    <div class="choices">
+      @for (layout of layouts; track layout[0]) {
+        <button
+          type="button"
+          [attr.aria-pressed]="site().template === layout[0]"
+          (click)="pick('template', layout[0])"
+        >
+          <span class="mini" [attr.data-mode]="layout[0]" [style.--accent]="site().brandColor"
+            ><i></i><i></i><i></i
+          ></span>
+          <strong>{{ layout[0] }}</strong><small>{{ layout[1] }}</small>
+        </button>
+      }
+    </div>
+    <div class="pair">
+      <div>
+        <h4>Brand colour</h4>
+        <div class="swatches">
+          @for (c of colors; track c) {
+            <button
+              type="button"
+              [style.background]="c"
+              [attr.aria-label]="'Colour ' + c"
+              [attr.aria-pressed]="site().brandColor === c"
+              (click)="pick('brandColor', c)"
+            ></button>
+          }
+          <input aria-label="Custom brand colour" type="color" formControlName="brandColor" />
+        </div>
+      </div>
+      <label
+        >Heading font<select formControlName="headingFont">
+          @for (font of fonts; track font) {
+            <option>{{ font }}</option>
+          }
+        </select></label
+      >
+    </div>
+    <label
+      >Hero headline<input
+        formControlName="headline"
+        maxlength="120"
+        placeholder="A short welcome above your description"
+    /></label>
+    <details>
+      <summary>Tamil content · தமிழ்</summary>
+      <label
+        >Tamil headline<input lang="ta" formControlName="tamilHeadline" maxlength="120"
+      /></label>
+      <label
+        >Tamil introduction<textarea
+          lang="ta"
+          formControlName="tamilDescription"
+          rows="3"
+          maxlength="2000"
+        ></textarea>
+      </label>
+      <small>Visitors can switch languages. Empty fields use the original text.</small>
+    </details>
+    <h4>Banner photo</h4>
+    <div class="banners">
+      <button type="button" [attr.aria-pressed]="!site().bannerUrl" (click)="pick('bannerId', '')">
+        No photo
+      </button>
+      @for (id of photos(); track id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="form.controls.bannerId.value === id"
+          (click)="pick('bannerId', id)"
+        >
+          <img
+            [src]="profile().content.galleryUrls[$index]"
+            [alt]="'Banner photo ' + ($index + 1)"
+          />
+        </button>
+      } @empty {
+        <small>Add photos in Media to choose a banner.</small>
+      }
+    </div>
+    <div class="tools">
+      <button class="btn">Save design</button
+      ><button type="button" class="plain" (click)="reset()">Reset changes</button>
+    </div>
+  </fieldset>
+</form>
+<div class="toolbar">
+  <h4>Live preview</h4>
+  <div class="tools">
+    <button class="plain" [attr.aria-pressed]="!narrow()" (click)="narrow.set(false)">
+      Full width</button
+    ><button class="plain" [attr.aria-pressed]="narrow()" (click)="narrow.set(true)">Mobile</button>
+  </div>
+</div>
+<div class="frame" [class.phone]="narrow()">
+  <app-storefront [preview]="true" [site]="site()" [items]="items()" />
+</div>

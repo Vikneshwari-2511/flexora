@@ -44,6 +44,14 @@ public sealed class BusinessProfileConfiguration
             .HasColumnType("uuid")
             .IsRequired();
 
+        builder.Property(p => p.Template).HasColumnName("template").HasMaxLength(20).HasDefaultValue("Classic");
+        builder.Property(p => p.BrandColor).HasColumnName("brand_color").HasMaxLength(7).HasDefaultValue("#006958");
+        builder.Property(p => p.HeadingFont).HasColumnName("heading_font").HasMaxLength(20).HasDefaultValue("Modern");
+        builder.Property(p => p.Headline).HasColumnName("headline").HasMaxLength(120);
+        builder.Property(p => p.TamilHeadline).HasColumnName("tamil_headline").HasMaxLength(120);
+        builder.Property(p => p.TamilDescription).HasColumnName("tamil_description").HasMaxLength(2000);
+        builder.Property(p => p.BannerId).HasColumnName("banner_id");
+
         builder.Property(profile => profile.IsPublished)
             .HasColumnName("is_published")
             .HasDefaultValue(false);

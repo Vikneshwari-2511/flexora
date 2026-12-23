@@ -16,7 +16,8 @@ test('pricing and responsive layout', async ({ page }) => {
     await page.screenshot({ path: process.env.FLEXORA_SHOTS + '/mobile.png' });
 });
 test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page }) => {
-  test.setTimeout(100000);
+  test.setTimeout(180000);
+  page.setDefaultTimeout(45000);
   const slug = process.env.FLEXORA_E2E_SLUG;
   test.skip(!slug, 'Set a unique FLEXORA_E2E_SLUG on a seeded local test database.');
   const email = slug + '@example.com',
@@ -29,7 +30,7 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   };
   await credentials();
   await page.getByRole('button', { name: /Create account/ }).click();
-  await page.getByLabel('Business name').fill('Test Bakery');
+  await page.getByLabel('Business name').fill('Test Bakery',{timeout:45000});
   await page.getByLabel('Business category').selectOption({ label: 'Bakery' });
   await page.getByLabel('Website address').fill(slug!);
   await page.getByRole('button', { name: /Create business/ }).click();
@@ -59,13 +60,39 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
     name: 'demo.png',
     mimeType: 'image/png',
     buffer: Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      await page.evaluate(() => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 256;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#893957';
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.fillStyle = '#fff6e7';
+        ctx.font = 'bold 108px Georgia';
+        ctx.textAlign = 'center';
+        ctx.fillText('TB', 128, 165);
+        return canvas.toDataURL().split(',')[1];
+      }),
       'base64',
     ),
   };
   await page.getByLabel('Upload logo').setInputFiles(png);
   await expect(button('Remove logo')).toBeVisible();
-  await page.getByLabel('Add gallery photo').setInputFiles(png);
+  const illustration = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = '/shop.svg';
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 960;
+    canvas.height = 900;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#fff6e7';
+    ctx.fillRect(0, 0, 960, 900);
+    ctx.drawImage(image, 0, 59, 960, 782);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await page
+    .getByLabel('Add gallery photo')
+    .setInputFiles({ ...png, buffer: Buffer.from(illustration, 'base64') });
   await expect(button('Delete photo')).toBeVisible();
   await button('Catalogue').click();
   await button('+ Add item').click();
@@ -77,6 +104,25 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await expect(button('Remove cover')).toBeVisible();
   await button('Website').click();
   page.on('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: /Market/ }).click();
+  await expect(page.locator('.store')).toHaveAttribute('data-layout', 'Market');
+  await page.getByRole('button', { name: /Studio/ }).click();
+  await button('Colour #893957').click();
+  await page.getByLabel('Heading font').selectOption('Traditional');
+  await page.getByLabel('Hero headline').fill('Fresh from our ovens');
+  await page.getByText(/Tamil content/).click();
+  await page.getByLabel('Tamil headline').fill('தினமும் புதிதாய்');
+  await page.getByLabel('Tamil introduction').fill('எங்கள் பேக்கரிக்கு வரவேற்கிறோம்');
+  await button('Banner photo 1').click();
+  await button('Mobile').click();
+  await expect(page.locator('.frame.phone .banner')).toBeVisible();
+  await expect(button('Publish website')).toBeDisabled();
+  await button('Save design').click();
+  await expect(page.getByText('Design saved.')).toBeVisible();
+  await page.getByText(/Tamil content/).click();
+  await button('Full width').click();
+  if (process.env.FLEXORA_SHOTS)
+    await page.locator('.design').screenshot({ path: process.env.FLEXORA_SHOTS + '/designer.png' });
   await button('Publish website').click();
   await expect(button('Unpublish')).toBeVisible();
   const visitor = await page
@@ -84,6 +130,16 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
     .browser()!
     .newPage({ ignoreHTTPSErrors: true, viewport: { width: 375, height: 812 } });
   await visitor.goto('https://localhost:4200/site/' + slug);
+  await expect(visitor.locator('.store')).toHaveAttribute('data-layout', 'Studio');
+  await expect(visitor.locator('.store')).toHaveAttribute('data-font', 'Traditional');
+  await expect(visitor.locator('img.banner')).toBeVisible();
+  await visitor.getByRole('button', { name: 'தமிழ்' }).click();
+  await expect(visitor.getByText('தினமும் புதிதாய்')).toBeVisible();
+  await expect(visitor.getByText('எங்கள் பேக்கரிக்கு வரவேற்கிறோம்')).toBeVisible();
+  expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  if (process.env.FLEXORA_SHOTS)
+    await visitor.screenshot({ path: process.env.FLEXORA_SHOTS + '/tamil.png' });
+  await visitor.getByRole('button', { name: 'English' }).click();
   await expect(visitor.getByText('Fresh bread every morning')).toBeVisible();
   await visitor.getByRole('button', { name: 'Enquire →' }).click();
   await visitor.getByLabel('Your name').fill('Demo visitor');

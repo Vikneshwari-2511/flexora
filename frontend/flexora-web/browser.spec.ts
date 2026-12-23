@@ -32,6 +32,21 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
     }
   };
   await useRelease(page);
+  const measure = async (target: typeof page, paths: string[]) => {
+    if (!process.env.FLEXORA_PERF || process.env.FLEXORA_RELEASE_TEST !== '1') return;
+    const times: number[] = [];
+    for (let round = 0; round < 12; round++) {
+      const start = performance.now();
+      await Promise.all(paths.map(async path => {
+        const response = await target.request.get('https://localhost:7144/api/v1/' + path);
+        expect(response.ok()).toBeTruthy();
+        await response.body();
+        await response.dispose();
+      }));
+      if (round >= 3) times.push(performance.now() - start);
+    }
+    console.log('API median ms', times.sort((a,b) => a-b)[4].toFixed(1), 'requests per group', paths.length);
+  };
   const slug = process.env.FLEXORA_E2E_SLUG;
   test.skip(!slug, 'Set a unique FLEXORA_E2E_SLUG on a seeded local test database.');
   const email = slug + '@example.com',
@@ -50,7 +65,9 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await page.getByLabel('Business name').fill('Test Bakery', { timeout: 45000 });
   await page.getByLabel('Business category').selectOption({ label: 'Bakery' });
   await page.getByLabel('Website address').fill(slug!);
+  const creation = page.waitForResponse(r => r.url().endsWith('/api/v1/business') && r.request().method() === 'POST');
   await page.getByRole('button', { name: /Create business/ }).click();
+  const ownerRoot = 'business/' + (await (await creation).json()).id;
   await page.getByLabel('Extended Gallery').check();
   await page.getByRole('button', { name: /Preview price/ }).click();
   await expect(page.getByText('₹248', { exact: true })).toBeVisible();
@@ -143,6 +160,8 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await button('Full width').click();
   if (process.env.FLEXORA_SHOTS)
     await page.locator('.design').screenshot({ path: process.env.FLEXORA_SHOTS + '/designer.png' });
+  await measure(page, [ownerRoot + '/profile', ownerRoot + '/catalogue']);
+  await measure(page, [ownerRoot + '/profile?includeCatalogue=true']);
   await button('Publish website').click();
   await expect(button('Unpublish')).toBeVisible();
   const visitor = await page
@@ -154,6 +173,8 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await expect(visitor.locator('.store')).toHaveAttribute('data-layout', 'Studio');
   await expect(visitor.locator('.store')).toHaveAttribute('data-font', 'Traditional');
   await expect(visitor.locator('img.banner')).toBeVisible();
+  await measure(visitor, ['public/' + slug, 'public/' + slug + '/catalogue']);
+  await measure(visitor, ['public/' + slug + '?includeCatalogue=true']);
   await visitor.getByRole('button', { name: 'தமிழ்' }).click();
   await expect(visitor.getByText('தினமும் புதிதாய்')).toBeVisible();
   await expect(visitor.getByText('எங்கள் பேக்கரிக்கு வரவேற்கிறோம்')).toBeVisible();

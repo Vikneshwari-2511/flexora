@@ -98,8 +98,8 @@ export class PublicSite {
   constructor() {
     const slug = encodeURIComponent(inject(ActivatedRoute).snapshot.paramMap.get('slug')!);
     const url = 'public/' + slug;
-    Promise.all([this.api.get<Site>(url), this.api.get<Item[]>(url + '/catalogue')])
-      .then(([s, items]) => {
+    this.api.get<{ site: Site; items: Item[] }>(url + '?includeCatalogue=true')
+      .then(({ site: s, items }) => {
         this.items.set(items);
         this.site.set(s);
       })

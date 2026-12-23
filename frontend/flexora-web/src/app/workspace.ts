@@ -89,10 +89,9 @@ export class Workspace {
     }
   }
   async refresh() {
-    const [p, c] = await Promise.all([
-      this.api.get<Profile>(this.root() + '/profile'),
-      this.api.get<Catalogue>(this.root() + '/catalogue'),
-    ]);
+    const { profile: p, catalogue: c } = await this.api.get<{ profile: Profile; catalogue: Catalogue }>(
+      this.root() + '/profile?includeCatalogue=true',
+    );
     this.profile.set(p);
     this.catalogue.set(c);
     if (p.content.name !== this.business().name) this.renamed.emit(p.content.name);
@@ -106,8 +105,7 @@ export class Workspace {
   }
   reload() {
     return this.run(async () => {
-      await this.refresh();
-      await this.messages(1, '');
+      await Promise.all([this.refresh(), this.messages(1, '')]);
     });
   }
   download(file: string) {

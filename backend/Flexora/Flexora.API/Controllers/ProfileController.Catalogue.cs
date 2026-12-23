@@ -37,8 +37,14 @@ public sealed partial class ProfileController
         var profile = await OwnerProfile(id, ct);
         if (profile == null) return NotFound();
         var plan = await access.MediaPlanAsync(profile.Tenant, ct);
-        var items = await db.CatalogueItems.AsNoTracking().OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToListAsync(ct);
-        return Ok(new { limit = plan.CatalogueLimit, items = items.Select(i => Card(i, $"/api/v1/business/{id}/catalogue")) });
+        return Ok(await OwnerItems(id, plan.CatalogueLimit, ct));
+    }
+
+    private async Task<object> OwnerItems(Guid id, int limit, CancellationToken ct)
+    {
+        var items = await db.CatalogueItems.AsNoTracking().Where(i => i.TenantId == id)
+            .OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).ToListAsync(ct);
+        return new { limit, items = items.Select(i => Card(i, $"/api/v1/business/{id}/catalogue")) };
     }
 
     [HttpPost(Catalogue)]
@@ -157,9 +163,14 @@ public sealed partial class ProfileController
         if (profile == null) return null;
         var plan = await access.MediaPlanAsync(profile.Tenant, ct);
         if (!plan.Enabled) return null;
-        return await db.CatalogueItems.IgnoreQueryFilters().AsNoTracking()
-            .Where(i => i.TenantId == profile.TenantId && i.IsEnabled)
-            .OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).Take(plan.CatalogueLimit).ToListAsync(ct);
+        return await PublishedItems(profile.TenantId, plan.CatalogueLimit, ct);
+    }
+
+    private Task<List<CatalogueItem>> PublishedItems(Guid tenantId, int limit, CancellationToken ct)
+    {
+        return db.CatalogueItems.IgnoreQueryFilters().AsNoTracking()
+            .Where(i => i.TenantId == tenantId && i.IsEnabled)
+            .OrderBy(i => i.CreatedAt).ThenBy(i => i.Id).Take(limit).ToListAsync(ct);
     }
 
     [AllowAnonymous, HttpGet(Storefront)]

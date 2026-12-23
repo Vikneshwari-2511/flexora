@@ -78,7 +78,7 @@
           (click)="pick('bannerId', id)"
         >
           <img
-            [src]="profile().content.galleryUrls[$index]"
+            loading="lazy" decoding="async" [src]="profile().content.galleryUrls[$index]"
             [alt]="'Banner photo ' + ($index + 1)"
           />
         </button>

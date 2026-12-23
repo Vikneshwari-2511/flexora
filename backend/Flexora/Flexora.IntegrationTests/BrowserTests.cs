@@ -187,6 +187,13 @@ public sealed class BrowserTests
         Assert.Equal(499.50m, card.GetProperty("price").GetDecimal());
         Assert.Equal(publicImage, card.GetProperty("imageUrl").GetString());
         Assert.False(card.TryGetProperty("tenantId", out _));
+        var combined = await visitor.GetFromJsonAsync<JsonElement>($"/api/v1/public/{slug}?includeCatalogue=true");
+        Assert.Equal(card.GetRawText(), Assert.Single(combined.GetProperty("items").EnumerateArray()).GetRawText());
+        Assert.Equal(slug, combined.GetProperty("site").GetProperty("slug").GetString());
+        var bundle = $"{Business}/{id}/profile?includeCatalogue=true";
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(bundle)).StatusCode);
+        var dashboard = await owner.GetFromJsonAsync<JsonElement>(bundle);
+        Assert.Equal(key, Assert.Single(dashboard.GetProperty("catalogue").GetProperty("items").EnumerateArray()).GetProperty("id").GetGuid());
         var submit = $"/api/v1/public/{slug}/enquiries";
         var inbox = $"/api/v1/enquiries/{id}";
         var general = new { name = "Guest", phone = "+919000000000", message = "வணக்கம்" };
@@ -234,6 +241,10 @@ public sealed class BrowserTests
         (await owner.PutAsJsonAsync(item, service)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.PostAsJsonAsync(submit, question)).StatusCode);
         Assert.Empty((await visitor.GetFromJsonAsync<JsonElement[]>(site))!);
+        var hiddenSite = await visitor.GetFromJsonAsync<JsonElement>($"/api/v1/public/{slug}?includeCatalogue=true");
+        Assert.Empty(hiddenSite.GetProperty("items").EnumerateArray());
+        var retained = await owner.GetFromJsonAsync<JsonElement>(bundle);
+        Assert.False(Assert.Single(retained.GetProperty("catalogue").GetProperty("items").EnumerateArray()).GetProperty("isEnabled").GetBoolean());
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(publicImage)).StatusCode);
         var state = await owner.GetFromJsonAsync<JsonElement>(path);
         Assert.Equal(5, state.GetProperty("limit").GetInt32());

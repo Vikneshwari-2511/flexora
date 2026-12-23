@@ -151,7 +151,7 @@
             <div class="tiles">
               @for (url of p.content.galleryUrls; track url) {
                 <div>
-                  <img [src]="url" [alt]="'Photo ' + ($index + 1)" /><button
+                  <img loading="lazy" decoding="async" [src]="url" [alt]="'Photo ' + ($index + 1)" /><button
                     class="plain"
                     [disabled]="busy()"
                     (click)="remove('/profile/media/' + p.gallery[$index], 'this photo')"
@@ -216,7 +216,7 @@
             <article class="box">
               <div class="tools">
                 @if (i.imageUrl) {
-                  <img class="logo" [src]="i.imageUrl" alt="" />
+                  <img loading="lazy" decoding="async" class="logo" [src]="i.imageUrl" alt="" />
                 }
                 <div>
                   <small

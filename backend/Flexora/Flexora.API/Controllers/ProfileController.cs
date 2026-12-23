@@ -35,14 +35,16 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
     };
 
     [HttpGet]
-    public async Task<IActionResult> Preview(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Preview(Guid id, CancellationToken ct, [FromQuery] bool includeCatalogue = false)
     {
         var profile = await OwnerProfile(id, ct);
         if (profile is null) return NotFound();
         var plan = await access.MediaPlanAsync(profile.Tenant, ct);
-        return Ok(new { profile.IsPublished, categoryId = profile.BusinessCategoryId,
+        var view = new { profile.IsPublished, categoryId = profile.BusinessCategoryId,
             websiteEnabled = plan.Enabled, galleryLimit = plan.Limit, profile.LogoMediaId, profile.Gallery, profile.BannerId,
-            content = PublicFields(profile, profile.Gallery.Count, true) });
+            content = PublicFields(profile, profile.Gallery.Count, true) };
+        if (!includeCatalogue) return Ok(view);
+        return Ok(new { profile = view, catalogue = await OwnerItems(id, plan.CatalogueLimit, ct) });
     }
 
     [HttpPut]
@@ -105,7 +107,7 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
     }
 
     [AllowAnonymous, HttpGet("~/api/v1/public/{slug}")]
-    public async Task<IActionResult> Website(string slug, CancellationToken ct)
+    public async Task<IActionResult> Website(string slug, CancellationToken ct, [FromQuery] bool includeCatalogue = false)
     {
         var key = slug.ToLowerInvariant();
         var profile = await db.BusinessProfiles.AsNoTracking().IgnoreQueryFilters()
@@ -115,6 +117,9 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
         if (profile is null) return NotFound();
         var plan = await access.MediaPlanAsync(profile.Tenant, ct);
         if (!plan.Enabled) return NotFound();
-        return Ok(PublicFields(profile, plan.Limit));
+        var site = PublicFields(profile, plan.Limit);
+        if (!includeCatalogue) return Ok(site);
+        var items = await PublishedItems(profile.TenantId, plan.CatalogueLimit, ct);
+        return Ok(new { site, items = items.Select(i => Card(i, $"/api/v1/public/{key}/catalogue")) });
     }
 }

@@ -60,7 +60,7 @@
         @for (i of items(); track i.id) {
           <article class="box">
             @if (i.imageUrl) {
-              <img [src]="i.imageUrl" [alt]="i.name" />
+              <img loading="lazy" decoding="async" [src]="i.imageUrl" [alt]="i.name" />
             }
             <small
               >{{ ta ? (i.kind === 'Product' ? 'பொருள்' : 'சேவை') : i.kind }} ·

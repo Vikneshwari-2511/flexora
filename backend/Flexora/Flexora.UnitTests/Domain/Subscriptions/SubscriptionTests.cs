@@ -1,4 +1,4 @@
-﻿using Flexora.Domain.Entities.Subscriptions;
+using Flexora.Domain.Entities.Subscriptions;
 using Flexora.Domain.Enums;
 using Xunit;
 
@@ -8,6 +8,20 @@ public class SubscriptionTests
 {
     private static readonly DateTimeOffset BaseDate =
         SubscriptionTestData.BaseDate;
+
+    [Fact]
+    public void PreviewPricing_RejectsCircularBundleWithoutActivating()
+    {
+        var website = SubscriptionTestData.CreateWebsite();
+        var gallery = SubscriptionTestData.CreateGallery(website);
+        website.AddDependency(gallery.Id);
+        var subscription = new Subscription(Guid.NewGuid());
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            subscription.PreviewPricing([website, gallery], BaseDate));
+        Assert.Contains("Circular", error.Message);
+        Assert.Empty(subscription.Items);
+        Assert.Equal(SubscriptionStatus.Draft, subscription.Status);
+    }
 
     [Fact]
     public void Constructor_ShouldCreateDraftSubscription()

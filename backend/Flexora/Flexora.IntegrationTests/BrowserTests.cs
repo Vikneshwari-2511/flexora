@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Flexora.Domain.Entities.Businesses;
 using Flexora.Infrastructure.Persistence;
+using Flexora.Domain.Entities.Subscriptions;
+using Flexora.Domain.Enums;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -38,6 +40,73 @@ public sealed class BrowserTests
             && c.Contains("secure", StringComparison.OrdinalIgnoreCase));
         await RefreshAsync(client);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Auth + "me")).StatusCode);
+    }
+
+    private static async Task VerifySubscriptions(HttpClient owner, HttpClient other, Guid id, FlexoraDbContext db)
+    {
+        var path = "/api/v1/subscriptions/" + id;
+        var catalogue = await owner.GetFromJsonAsync<JsonElement[]>("/api/v1/subscriptions/catalogue");
+        Assert.Contains(catalogue!, item => item.GetProperty("code").GetString() == "WEBSITE");
+        var basic = new[] { "WEBSITE" };
+        var plus = new[] { "WEBSITE", "EXTENDED_GALLERY" };
+        async Task<HttpResponseMessage> Quote(string[] codes) =>
+            await owner.PostAsJsonAsync(path + "/preview", new { codes });
+        async Task<HttpResponseMessage> Confirm(string[] codes, string token) =>
+            await owner.PostAsJsonAsync(path + "/confirm", new { codes, token });
+        async Task<string> Preview(string[] codes, decimal expected)
+        {
+            var response = await Quote(codes);
+            response.EnsureSuccessStatusCode();
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(expected, body.GetProperty("preview").GetProperty("newAmount").GetDecimal());
+            return body.GetProperty("token").GetString()!;
+        }
+        async Task Check(decimal amount, int max)
+        {
+            var state = await owner.GetFromJsonAsync<JsonElement>(path);
+            Assert.Equal(amount, state.GetProperty("totalAmount").GetDecimal());
+            var limit = state.GetProperty("limits").EnumerateArray()
+                .Single(l => l.GetProperty("limitCode").GetString() == "MAX_GALLERY_IMAGES");
+            Assert.Equal(max, limit.GetProperty("maximum").GetInt32());
+            Assert.Equal(max == 50, state.GetProperty("enabled").EnumerateArray()
+                .Any(x => x.GetString() == "EXTENDED_GALLERY"));
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(path + "/preview", new { codes = plus })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Quote(["EXTENDED_GALLERY"])).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Quote(["WEBSITE", "website"])).StatusCode);
+        // Simulate a catalogue change without modifying shared demo prices.
+        var fixture = new Feature("TEST_" + Guid.NewGuid().ToString("N"), "Test add-on", FeatureCategory.Website);
+        fixture.Activate();
+        fixture.AddPrice(20, BillingCycle.Monthly, DateTimeOffset.UtcNow.AddMinutes(-1));
+        db.Features.Add(fixture);
+        await db.SaveChangesAsync();
+        try
+        {
+            string[] selection = ["WEBSITE", fixture.Code];
+            var previous = await Preview(selection, 219);
+            await db.FeaturePrices.Where(p => p.FeatureId == fixture.Id)
+                .ExecuteUpdateAsync(x => x.SetProperty(p => p.Amount, 30m));
+            Assert.Equal(HttpStatusCode.Conflict, (await Confirm(selection, previous)).StatusCode);
+            await Preview(selection, 229);
+        }
+        finally
+        {
+            await db.FeaturePrices.Where(p => p.FeatureId == fixture.Id).ExecuteDeleteAsync();
+            await db.Features.Where(f => f.Id == fixture.Id).ExecuteDeleteAsync();
+        }
+        var token = await Preview(basic, 199);
+        Assert.Equal("None", (await owner.GetFromJsonAsync<JsonElement>(path)).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await Confirm(plus, token)).StatusCode);
+        (await Confirm(basic, token)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await Confirm(basic, token)).StatusCode);
+        await Check(199, 10);
+        var upgrade = await Preview(plus, 248);
+        await Check(199, 10);
+        (await Confirm(plus, upgrade)).EnsureSuccessStatusCode();
+        await Check(248, 50);
+        (await Confirm(basic, await Preview(basic, 199))).EnsureSuccessStatusCode();
+        await Check(199, 10);
     }
 
     [PostgresTests.LocalPostgresFact]
@@ -78,6 +147,8 @@ public sealed class BrowserTests
             Assert.Empty(await other.GetFromJsonAsync<JsonElement[]>(Business) ?? throw new InvalidOperationException());
             Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsJsonAsync(Business, request)).StatusCode);
             var id = result.GetProperty("id").GetGuid();
+            await VerifySubscriptions(owner, other, id, db);
+            Assert.Equal(3, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, false));
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);
@@ -90,6 +161,9 @@ public sealed class BrowserTests
         finally
         {
             var ids = db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug).Select(t => t.Id);
+            await db.SubscriptionHistories.IgnoreQueryFilters().Where(h => ids.Contains(h.TenantId)).ExecuteDeleteAsync();
+            await db.SubscriptionItems.IgnoreQueryFilters().Where(i => ids.Contains(i.TenantId)).ExecuteDeleteAsync();
+            await db.Subscriptions.IgnoreQueryFilters().Where(s => ids.Contains(s.TenantId)).ExecuteDeleteAsync();
             await db.BusinessProfiles.IgnoreQueryFilters().Where(p => ids.Contains(p.TenantId)).ExecuteDeleteAsync();
             await db.TenantMembers.IgnoreQueryFilters().Where(m => ids.Contains(m.TenantId)).ExecuteDeleteAsync();
             await db.Tenants.IgnoreQueryFilters().Where(t => t.Slug == slug).ExecuteDeleteAsync();

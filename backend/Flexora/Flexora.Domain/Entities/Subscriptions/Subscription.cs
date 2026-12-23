@@ -1,4 +1,4 @@
-﻿using Flexora.Domain.Common;
+using Flexora.Domain.Common;
 using Flexora.Domain.Constants;
 using Flexora.Domain.Entities.Tenants;
 using Flexora.Domain.Enums;
@@ -472,6 +472,22 @@ public class Subscription : AuditableEntity, ITenantEntity
                 }
             }
         }
+
+        // A cyclic bundle cannot grant usable entitlements even if every ID is selected.
+        var byId = features.ToDictionary(f => f.Id);
+        var visiting = new HashSet<Guid>();
+        var complete = new HashSet<Guid>();
+        void Visit(Guid id)
+        {
+            if (complete.Contains(id)) return;
+            if (!visiting.Add(id))
+                throw new InvalidOperationException("Circular feature dependencies are not allowed.");
+            foreach (var dependency in byId[id].Dependencies)
+                Visit(dependency.RequiredFeatureId);
+            visiting.Remove(id);
+            complete.Add(id);
+        }
+        foreach (var id in selectedIds) Visit(id);
     }
 
     private void EnsureActiveSubscription()

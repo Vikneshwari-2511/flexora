@@ -30,6 +30,12 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
 builder.Services.AddBrowserSessions();
 var app = builder.Build();
 app.UseExceptionHandler();
+if (args.Contains("--seed-features"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await FeatureSeed.RunAsync(scope.ServiceProvider.GetRequiredService<FlexoraDbContext>());
+    return;
+}
 if (args.Contains("--seed-categories"))
 {
     await using var scope = app.Services.CreateAsyncScope();

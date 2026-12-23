@@ -30,7 +30,10 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   };
   await credentials();
   await page.getByRole('button', { name: /Create account/ }).click();
-  await page.getByLabel('Business name').fill('Test Bakery',{timeout:45000});
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 45000 });
+  await page.reload();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByLabel('Business name').fill('Test Bakery', { timeout: 45000 });
   await page.getByLabel('Business category').selectOption({ label: 'Bakery' });
   await page.getByLabel('Website address').fill(slug!);
   await page.getByRole('button', { name: /Create business/ }).click();
@@ -41,7 +44,9 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await expect(page.getByText(/Plan saved/)).toBeVisible();
   await page.getByRole('button', { name: 'Log out' }).click();
   await page.waitForURL('https://localhost:4200/');
-  await page.getByRole('link', { name: 'Log in' }).click();
+  await page.goto('/dashboard');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByLabel('Business name')).toHaveCount(0);
   await credentials();
   await page.getByRole('button', { name: /Log in/ }).click();
   await page.getByRole('button', { name: 'Subscription', exact: true }).click();

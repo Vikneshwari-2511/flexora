@@ -5,11 +5,12 @@ using Flexora.Infrastructure.Persistence.Interceptors;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers();
+
 builder.Services.AddOpenApi();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-builder.Services.AddScoped<ICurrentTenantService, CurrentTenantService>();
+builder.Services.AddScoped<CurrentTenantService>();
+builder.Services.AddScoped<ICurrentTenantService>(s => s.GetRequiredService<CurrentTenantService>());
 builder.Services.AddScoped<TenantValidationInterceptor>();
 builder.Services.AddScoped<AuditInterceptor>();
 
@@ -26,7 +27,15 @@ builder.Services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
     options.User.RequireUniqueEmail = true)
     .AddEntityFrameworkStores<FlexoraDbContext>();
 
+builder.Services.AddBrowserSessions();
 var app = builder.Build();
+app.UseExceptionHandler();
+if (args.Contains("--seed-categories"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await CategorySeed.RunAsync(scope.ServiceProvider.GetRequiredService<FlexoraDbContext>());
+    return;
+}
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

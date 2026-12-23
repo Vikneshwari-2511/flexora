@@ -15,9 +15,17 @@ internal sealed class CurrentUserService(IHttpContextAccessor accessor) : ICurre
     public Guid GetRequiredUserId() => UserId ?? throw new UnauthorizedAccessException();
 }
 
-// Remains empty until the onboarding or verified membership workflow binds a tenant.
-internal sealed class CurrentTenantService : ICurrentTenantService
+
+public sealed class CurrentTenantService : ICurrentTenantService
 {
+    internal void Bind(Guid id, string slug, TenantRole role)
+    {
+        if (HasTenant || id == Guid.Empty) throw new TenantAccessException();
+        TenantId = id;
+        TenantSlug = slug;
+        Role = role;
+    }
+
     public Guid? TenantId { get; private set; }
     public string? TenantSlug { get; private set; }
     public TenantRole? Role { get; private set; }

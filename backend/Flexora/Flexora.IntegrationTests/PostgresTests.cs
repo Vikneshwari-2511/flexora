@@ -24,7 +24,7 @@ public sealed class PostgresTests
         public Guid GetRequiredTenantId() => TenantId ?? throw new TenantAccessException();
     }
 
-    private sealed class LocalPostgresFact : FactAttribute
+    public sealed class LocalPostgresFact : FactAttribute
     {
         public LocalPostgresFact()
         {

@@ -40,14 +40,19 @@ builder.Services.AddBrowserSessions();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy("enquiries", http => RateLimitPartition.GetFixedWindowLimiter(
-        http.Connection.RemoteIpAddress?.ToString() ?? "local",
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 10,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0
-        }));
+    // Each endpoint has a separate per-client quota. Do not trust raw forwarding headers.
+    static RateLimitPartition<string> PerMinute(HttpContext http, int limit) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            http.Connection.RemoteIpAddress?.ToString() ?? "local",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = limit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            });
+    options.AddPolicy("register", http => PerMinute(http, 5));
+    options.AddPolicy("login", http => PerMinute(http, 15));
+    options.AddPolicy("enquiries", http => PerMinute(http, 10));
 });
 var app = builder.Build();
 app.UseExceptionHandler();
@@ -79,12 +84,20 @@ if (app.Environment.IsDevelopment())
         }
     });
 }
+if (app.Environment.IsProduction()) app.UseHsts();
 app.UseHttpsRedirection();
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    await next();
+});
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapControllers();
+app.MapControllers().RequireAuthorization();
 app.Run();
 
 public partial class Program { }

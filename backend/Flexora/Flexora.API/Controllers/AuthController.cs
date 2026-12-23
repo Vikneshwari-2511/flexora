@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -26,10 +27,10 @@ public sealed class AuthController(UserManager<ApplicationUser> users,
         [MaxLength(100)] public string? LastName { get; init; }
     }
 
-    [HttpGet("csrf")]
+    [AllowAnonymous, HttpGet("csrf")]
     public IActionResult Token() => Ok(new { token = csrf.GetAndStoreTokens(HttpContext).RequestToken });
 
-    [HttpPost("register")]
+    [AllowAnonymous, HttpPost("register"), EnableRateLimiting("register"), RequestSizeLimit(16384)]
     public async Task<IActionResult> Register(Registration request)
     {
         var user = new ApplicationUser(request.FirstName, request.LastName, request.Email);
@@ -48,7 +49,7 @@ public sealed class AuthController(UserManager<ApplicationUser> users,
         return BadRequest(new { errors = result.Errors.Select(e => e.Code) });
     }
 
-    [HttpPost("login")]
+    [AllowAnonymous, HttpPost("login"), EnableRateLimiting("login"), RequestSizeLimit(16384)]
     public async Task<IActionResult> Login(Credentials request)
     {
         var user = await users.FindByNameAsync(request.Email.Trim());

@@ -1,6 +1,5 @@
-@Flexora.API_HostAddress = http://localhost:5048
+@Flexora.API_HostAddress = https://localhost:7123
 
-GET {{Flexora.API_HostAddress}}/weatherforecast/
+### Development database readiness
+GET {{Flexora.API_HostAddress}}/health/db
 Accept: application/json
-
-###

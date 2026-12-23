@@ -9,6 +9,9 @@ test('pricing and responsive layout', async ({ page }) => {
   await page.getByText('Explore pricing').click();
   await page.getByLabel('Extended gallery').check();
   await expect(page.getByText('₹248', { exact: true })).toBeVisible();
+  await page.getByRole('button', {name: 'Reset estimate'}).click();
+  await expect(page.getByLabel('Extended gallery')).not.toBeChecked();
+  await expect(page.locator('#pricing .amount')).toHaveText('₹199');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
@@ -167,6 +170,8 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await expect(visitor.getByText(/Enquiry sent/)).toBeVisible();
   expect(await visitor.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
   await button('Enquiries').click();
+  await expect(page.getByText('1 enquiry', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Plan saved/)).toHaveCount(0);
   await expect(page.getByText('Is pickup available?')).toBeVisible();
   await page.getByLabel('Status for Demo visitor').selectOption('Contacted');
   await expect(page.getByText('Enquiry updated.')).toBeVisible();
@@ -204,6 +209,8 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await visitor.reload();
   await expect(visitor.locator('.store')).toBeVisible();
   await button('Enquiries').click();
+  await expect(page.getByText('1 enquiry', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Plan saved/)).toHaveCount(0);
   await expect(page.getByText('Is pickup available?')).toBeVisible();
   if (process.env.FLEXORA_SHOTS)
     await page.screenshot({ path: process.env.FLEXORA_SHOTS + '/dashboard.png', fullPage: true });
@@ -245,8 +252,11 @@ test('platform controls with simulated admin responses', async ({ page }) => {
       businesses: [{ id: 'demo', name: 'Demo Bakery', slug: 'demo', status }]
     } });
   });
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/platform');
   await expect(page.getByText('₹199')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  if (process.env.FLEXORA_SHOTS) await page.screenshot({ path: process.env.FLEXORA_SHOTS + '/admin.png' });
   page.once('dialog', d => d.dismiss());
   await page.getByRole('button', { name: 'Suspend' }).click();
   expect(status).toBe('Active');
@@ -260,4 +270,21 @@ test('platform controls with simulated admin responses', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Deactivate', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Reactivate' }).click();
   await expect(page.getByText('Active', { exact: true })).toBeVisible();
+});
+test('mobile account validation and password visibility', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/register');
+  await page.getByRole('button', {name: /Create account/}).click();
+  await expect(page.getByRole('alert')).toHaveText('Enter your first name.');
+  await page.getByLabel('First name').fill('Demo');
+  await page.getByRole('button', {name: /Create account/}).click();
+  await expect(page.getByRole('alert')).toHaveText('Enter a valid email address.');
+  await page.getByRole('button', {name: 'Show password'}).click();
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text');
+  await page.getByRole('button', {name: 'Hide password'}).click();
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Log in to Flexora' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

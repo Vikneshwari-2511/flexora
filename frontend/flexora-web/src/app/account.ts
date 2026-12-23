@@ -12,7 +12,7 @@ import { Api, problem } from './api';
       </h2>
       <img src="shop.svg" alt="" />
     </div>
-    <form class="panel" [formGroup]="form" (ngSubmit)="submit()">
+    <form class="panel" [attr.aria-busy]="busy()" [formGroup]="form" (ngSubmit)="submit()">
       <h3>{{ join ? 'Create your account' : 'Log in to Flexora' }}</h3>
       @if (join) {
         <label
@@ -25,13 +25,20 @@ import { Api, problem } from './api';
       <label
         >Password<input
           formControlName="password"
-          type="password"
+          [type]="reveal() ? 'text' : 'password'"
+          [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
+          aria-describedby="password-help"
           [autocomplete]="join ? 'new-password' : 'current-password'"
           maxlength="256"
       /></label>
       @if (join) {
-        <small>Use 12+ characters with uppercase, lowercase, a number and a symbol.</small>
+        <small id="password-help">Use 12+ characters with uppercase, lowercase, a number and a symbol.</small>
+      } @else {
+        <small id="password-help">Use the password you registered with.</small>
       }
+      <button class="reveal" type="button" (click)="reveal.set(!reveal())">
+        {{ reveal() ? "Hide password" : "Show password" }}
+      </button>
       @if (error()) {
         <p role="alert">{{ error() }}</p>
       }
@@ -49,6 +56,7 @@ export class Account {
   api = inject(Api);
   join = this.router.url.startsWith('/register');
   busy = signal(false);
+  reveal = signal(false);
   error = signal('');
   form = new FormGroup({
     firstName: new FormControl('', {
@@ -75,7 +83,11 @@ export class Account {
   async submit() {
     if (this.busy()) return;
     if (this.form.invalid) {
-      this.error.set('Check your details' + (this.join ? ' and the password requirements.' : '.'));
+      this.form.markAllAsTouched();
+      const { firstName, email } = this.form.controls;
+      this.error.set(firstName.invalid ? "Enter your first name." : email.invalid
+        ? "Enter a valid email address." : this.join
+        ? "Check the password requirements above." : "Enter your password.");
       return;
     }
     this.busy.set(true);

@@ -30,7 +30,7 @@
       <p role="status">{{ notice() }}</p>
     }
     @if (busy()) {
-      <progress aria-label="Loading"></progress>
+      <progress aria-label="Loading business data"></progress>
     }
     <div [hidden]="tab() !== 'Subscription'"><ng-content /></div>
     @if (tab() === 'Export data' && business().role === 'Owner') {
@@ -58,15 +58,22 @@
           <div class="welcome">
             <div>
               <div class="eyebrow">{{ p.content.category }}</div>
-              <h3>{{ live() ? 'Your website is live.' : 'Get ready to publish.' }}</h3>
+              <h3>{{ live() ? 'Your website is live.' : p.websiteEnabled ? 'Get ready to publish.' : 'Your website is offline.' }}</h3>
               <p>
                 {{
                   live()
                     ? 'Review your site and keep your details up to date.'
-                    : 'Check your business details, photos and catalogue before sharing.'
+                    : p.websiteEnabled ? 'Check your business details, photos and catalogue before sharing.'
+                    : 'Your content is saved. Choose a website plan to go online.'
                 }}
               </p>
-              <button class="btn" (click)="go('Website')">Preview website →</button>
+              @if (live()) {
+                <a class="btn" [href]="'/site/' + business().slug" target="_blank" rel="noopener">Open live site ↗</a>
+              } @else if (p.websiteEnabled) {
+                <button class="btn" (click)="go('Website')">Preview website →</button>
+              } @else {
+                <button class="btn" (click)="go('Subscription')">Choose a plan →</button>
+              }
             </div>
             <img src="shop.svg" alt="" />
           </div>
@@ -259,7 +266,7 @@
         }
         @case ('Enquiries') {
           <div class="toolbar">
-            <p>{{ inbox().total }} enquiries</p>
+            <p>{{ inbox().total }} {{ inbox().total === 1 ? "enquiry" : "enquiries" }}</p>
             <select
               aria-label="Filter enquiries"
               #filterBox

@@ -1,7 +1,7 @@
 <section class="hero wrap">
   <div>
     <div class="eyebrow"><i></i> For small businesses</div>
-    <h1>Your business.<br /><em>Your way.</em></h1>
+    <h1>Your business.<br /><em>Your website.</em></h1>
     <p>
       Launch a website, showcase your work and manage enquiries from one place. Start at
       <strong>₹199/month</strong> and add only what you need.
@@ -54,7 +54,7 @@
     <div class="eyebrow"><i></i> Pricing calculator</div>
     <h2>Choose what<br />you <em>need.</em></h2>
     <p>Try a monthly estimate. Your dashboard shows the current quote before you confirm.</p>
-    <p class="note">Demo pricing in INR. No real payments.</p>
+    <p class="note">Try every plan without a card. Booking and payments are pricing demos only.</p>
   </div>
   <div class="panel">
     <div class="line"><strong>Basic website</strong><b>₹199</b></div>
@@ -67,6 +67,10 @@
         />{{ extra[0] }} <b>+ ₹{{ extra[1] }}</b></label
       >
     }
+    <div class="estimate-tools">
+      <small>{{ selected().length }} optional features selected</small>
+      <button class="plain" [disabled]="!selected().length" (click)="selected.set([])">Reset estimate</button>
+    </div>
     <div class="line" aria-live="polite">
       Monthly estimate <b class="amount">₹{{ total() }}</b>
     </div>
@@ -75,6 +79,10 @@
 </section>
 <section class="wrap" id="faq">
   <h2>Common <em>questions.</em></h2>
+  <details>
+    <summary>Can I take my data with me?</summary>
+    <p>Yes. Owners can download their profile, catalogue and enquiries from Export data, even after cancelling. Save images separately.</p>
+  </details>
   <details>
     <summary>Can I start with just a website?</summary>
     <p>Yes. The ₹199 base plan includes a gallery, catalogue and enquiry inbox.</p>

@@ -94,7 +94,7 @@
 </form>
 <div class="toolbar">
   <h4>Live preview</h4>
-  <div class="tools">
+  <div class="tools preview-modes" role="group" aria-label="Preview size">
     <button class="plain" [attr.aria-pressed]="!narrow()" (click)="narrow.set(false)">
       Full width</button
     ><button class="plain" [attr.aria-pressed]="narrow()" (click)="narrow.set(true)">Mobile</button>

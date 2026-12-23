@@ -39,7 +39,7 @@ interface Summary {
         @for (shop of d.businesses; track shop.id) {
           <div class="row shop">
             <div><b>{{ shop.name }}</b><br>/{{ shop.slug }}</div>
-            <span>{{ shop.status }}</span>
+            <span class="state" [class.active]="shop.status === 'Active'">{{ shop.status }}</span>
             @if (shop.status === 'Active' || shop.status === 'Suspended') {
               <button class="danger" [disabled]="busy()" (click)="deactivate(shop)">Deactivate</button>
             }
@@ -61,12 +61,24 @@ interface Summary {
     section { padding-block: 3rem; overflow-wrap: anywhere }
     small { letter-spacing: .14em; color: #146655 }
     h1 { font-size: clamp(1.8rem,4vw,3rem); margin: 0 }
-    h2 { margin: 2rem 0 1rem }
+    h2 { margin: 2rem 0 1rem; font-size:clamp(22px,3vw,30px); letter-spacing:-.035em }
+    .stats + p { margin-top:12px; font-size:14px; color:#39564f }
     .row,article { display:flex; align-items:center; gap:1rem; justify-content:space-between; flex-wrap:wrap; padding:1rem 0 }
     .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:12px }
     article { background:#eef6f2; padding:1.25rem; border-radius:16px; color:#184a40 }
     strong { font-size:1.8rem; width:100% }
-    .shop { border-bottom:1px solid #dce5df }
+    .state { border-radius:20px; background:#ffe9d8; color:#893820; padding:5px 12px; font-weight:650; font-size:14px }
+    .state.active { background:#e2f1df; color:#124e34 }
+    .shop { border-bottom:1px solid #dce5df; margin:0 }
+    .shop div { overflow-wrap:anywhere; min-width:0 }
+    .stats article { font-variant-numeric:tabular-nums }
+    @media(max-width:600px) {
+      .shop { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px }
+      .shop button { min-height:44px; padding-inline:8px }
+      .stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+      article { font-size:14px; padding:12px }
+      strong { font-size:1.35rem }
+    }
     .shop div { flex:1 1 12rem }
     button { background:white; border:1px solid #bdd2ca; border-radius:10px; padding:.65rem 1rem; color:#145744; cursor:pointer }
     button:disabled { opacity:.5; cursor:default }

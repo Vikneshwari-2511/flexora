@@ -8,7 +8,7 @@
           ><a routerLink="/" fragment="pricing">Pricing</a><a routerLink="/" fragment="faq">FAQs</a>
         </div>
       }
-      <div class="actions">
+      <div class="actions" [class.admin-nav]="api.email() && api.platformAdmin()">
         @if (api.email()) {
           @if (api.platformAdmin()) { <a routerLink="/platform">Admin</a> }
           <a routerLink="/dashboard">Dashboard</a

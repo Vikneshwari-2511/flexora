@@ -501,3 +501,58 @@ form .plain {
     margin-top: 24px;
   }
 }
+
+/* Flexora navigation and interactive controls */
+.estimate-tools, .account .reveal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--teal);
+}
+.estimate-tools { justify-content: space-between; flex-wrap: wrap }
+.estimate-tools .plain, .account .reveal { font-weight: 700; text-decoration: underline; text-underline-offset: 4px }
+.account .reveal { font-size: 14px }
+.account .ng-touched.ng-invalid { border-color: #ae3816; background: #fff8f5 }
+.account small { display: block; margin-top: 8px; line-height: 1.5 }
+.account .panel { min-width: 0 }
+.account form .btn { margin-top: 12px }
+#pricing label.line:has(input:checked) { color: var(--teal); background: #f0f7eb }
+#pricing label.line { padding-inline: 8px; cursor: pointer }
+#pricing .amount, .metrics strong { font-variant-numeric: tabular-nums }
+.studio { padding-block: 38px }
+.studio > .line h2 { overflow-wrap: anywhere; font-size: clamp(30px,4vw,48px) }
+.studio progress { width: 100%; height: 6px; accent-color: var(--teal); display: block }
+.workspace aside .chosen { box-shadow: 0 3px 8px #00382b1a }
+.workspace .metrics button:hover { border-color: var(--teal); background: #f5faef }
+.workspace .welcome .btn { display: inline-flex; width: fit-content }
+.preview-modes { border: 1px solid var(--line); border-radius: 14px; background: white; padding: 4px; gap: 0 }
+.preview-modes .plain { padding: 10px 16px; border-radius: 10px; min-height: 44px }
+.preview-modes button[aria-pressed="true"] { color: white; background: var(--teal); text-decoration: none }
+textarea:focus-visible { outline: 3px solid #cf5425; outline-offset: 3px }
+@media (max-width: 760px) {
+  header nav { flex-wrap: wrap; height: auto; min-height: 72px; padding-block: 12px }
+  header .actions { margin-left: auto }
+  header .actions > * { display: inline-flex; align-items: center; min-height: 44px }
+  header .actions.admin-nav { gap: 14px }
+  .workspace { grid-template-columns: minmax(0,1fr) }
+  .workspace aside { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 6px; gap: 4px }
+  .workspace aside button { min-height: 44px; text-align: center; padding: 6px 2px }
+  .studio { padding-block: 24px }
+  .account input, .studio input:not([type=checkbox]), .studio textarea, .studio select { font-size: 16px }
+  .account .panel, #pricing .panel { padding: 20px }
+  .hero .row { gap: 14px }
+  .desk .toolbar { gap: 8px }
+  .preview-modes { margin-block: 4px }
+  .studio, .account { overflow-wrap: anywhere }
+}
+@media (max-width: 400px) {
+  header nav:has(.admin-nav) { justify-content: center; gap: 0 }
+  header .actions.admin-nav { width: 100%; justify-content: space-around }
+  .account .panel { padding: 16px }
+  .hero h1 { font-size: clamp(42px,12vw,48px) }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important }
+}

@@ -5,7 +5,7 @@
     <button class="textlink" (click)="load()">Reload dashboard</button>
   }
   @if (busy()) {
-    <p role="status">Working…</p>
+    <progress aria-label="Updating dashboard"></progress>
   }
   @if (creating()) {
     <div class="split">
@@ -73,6 +73,7 @@
         [business]="b"
         [plan]="p"
         [categories]="categories()"
+        (navigated)="notice.set('')"
         (renamed)="rename($event)"
         (locked)="locked.set($event)"
       >

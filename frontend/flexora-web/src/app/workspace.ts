@@ -21,6 +21,7 @@ export class Workspace {
   business = input.required<Business>();
   plan = input.required<Plan>();
   categories = input.required<{ id: string; name: string }[]>();
+  navigated = output<void>();
   renamed = output<string>();
   locked = output<boolean>();
   busy = signal(false);
@@ -129,6 +130,7 @@ export class Workspace {
     if (this.dirty() && !window.confirm('Discard unsaved design changes?')) return;
     this.dirty.set(false);
     this.tab.set(tab);
+    this.navigated.emit();
     this.error.set('');
     this.notice.set('');
     this.editing.set(null);

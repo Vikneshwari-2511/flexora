@@ -101,6 +101,22 @@ public class Subscription : AuditableEntity, ITenantEntity
             activatedAt);
     }
 
+    public void Resubscribe(IEnumerable<Feature> features, DateTimeOffset now, Guid changedBy)
+    {
+        if (Status != SubscriptionStatus.Cancelled)
+            throw new InvalidOperationException("Only cancelled plans can be restarted.");
+        ValidateChangeTime(now);
+        ValidateHistoryContext(changedBy, now);
+        var previous = CreateFeatureSnapshot();
+        var amount = TotalAmount;
+        ApplyFeatureSelection(features, now);
+        Status = SubscriptionStatus.Active;
+        StartDate = now.ToUniversalTime();
+        EndDate = CancelledAt = null;
+        RecordHistory(SubscriptionAction.Activated, SubscriptionStatus.Cancelled,
+            amount, previous, changedBy, now);
+    }
+
     public void ChangeFeatures(
     IEnumerable<Feature> selectedFeatures,
     DateTimeOffset changedAt,

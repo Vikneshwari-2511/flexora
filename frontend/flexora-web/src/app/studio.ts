@@ -111,7 +111,7 @@ export class Studio {
     ]);
     this.features.set(features);
     this.plan.set(plan);
-    this.selected.set(plan.items?.map((i) => i.code) ?? ['WEBSITE']);
+    this.selected.set(plan.items?.length ? plan.items.map((i) => i.code) : ['WEBSITE']);
   }
   toggle(code: string) {
     this.quote.set(null);
@@ -119,6 +119,21 @@ export class Studio {
     this.selected.update((list) =>
       list.includes(code) ? list.filter((c) => c !== code) : [...list, code],
     );
+  }
+  cancelPlan() {
+    const business = this.active();
+    const lastChangedAt = this.plan()?.lastChangedAt;
+    if (!business || !lastChangedAt || this.locked() || this.busy()) return;
+    if (!window.confirm(
+      'Cancel the subscription for ' + business.name +
+      '? Public access stops immediately. Your content and enquiries will be kept.',
+    )) return;
+    return this.run(async () => {
+      this.quote.set(null);
+      await this.api.post('subscriptions/' + business.id + '/cancel', { lastChangedAt });
+      await this.open(business);
+      this.notice.set('Subscription cancelled. Your site is offline and your data is saved.');
+    });
   }
   preview() {
     return this.run(async () => {

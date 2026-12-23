@@ -18,6 +18,17 @@ test('pricing and responsive layout', async ({ page }) => {
 test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page }) => {
   test.setTimeout(180000);
   page.setDefaultTimeout(45000);
+  // Optional isolated Release API while the developer keeps the Debug API running.
+  const useRelease = async (target: typeof page) => {
+    if (process.env.FLEXORA_RELEASE_TEST === '1') {
+      await target.route('**/api/**', async route => {
+        const url = new URL(route.request().url());
+        url.port = '7144';
+        await route.fulfill({ response: await route.fetch({ url: url.href }) });
+      });
+    }
+  };
+  await useRelease(page);
   const slug = process.env.FLEXORA_E2E_SLUG;
   test.skip(!slug, 'Set a unique FLEXORA_E2E_SLUG on a seeded local test database.');
   const email = slug + '@example.com',
@@ -108,7 +119,8 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await page.getByLabel('Cover image').setInputFiles(png);
   await expect(button('Remove cover')).toBeVisible();
   await button('Website').click();
-  page.on('dialog', (d) => d.accept());
+  let dismissNext = false;
+  page.on('dialog', d => dismissNext ? d.dismiss() : d.accept());
   await page.getByRole('button', { name: /Market/ }).click();
   await expect(page.locator('.store')).toHaveAttribute('data-layout', 'Market');
   await page.getByRole('button', { name: /Studio/ }).click();
@@ -134,6 +146,7 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
     .context()
     .browser()!
     .newPage({ ignoreHTTPSErrors: true, viewport: { width: 375, height: 812 } });
+  await useRelease(visitor);
   await visitor.goto('https://localhost:4200/site/' + slug);
   await expect(visitor.locator('.store')).toHaveAttribute('data-layout', 'Studio');
   await expect(visitor.locator('.store')).toHaveAttribute('data-font', 'Traditional');
@@ -158,7 +171,25 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await page.getByLabel('Status for Demo visitor').selectOption('Contacted');
   await expect(page.getByText('Enquiry updated.')).toBeVisible();
   await button('Overview').click();
-  await expect(page.getByText('Contacted', { exact: true })).toBeVisible();
+  await expect(page.locator('b').filter({ hasText: /^Contacted$/ })).toBeVisible();
+  await button('Subscription').click();
+  dismissNext = true;
+  await button('Cancel subscription').click();
+  await expect(page.getByText(/Current plan · Active/)).toBeVisible();
+  dismissNext = false;
+  await button('Cancel subscription').click();
+  await expect(page.getByText(/Current plan · Cancelled/)).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByText('Website unavailable')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Current plan · Cancelled/)).toBeVisible();
+  await page.getByRole('button', { name: /Preview price/ }).click();
+  await button('Confirm re-subscription').click();
+  await expect(page.getByText(/Plan saved/)).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.locator('.store')).toBeVisible();
+  await button('Enquiries').click();
+  await expect(page.getByText('Is pickup available?')).toBeVisible();
   if (process.env.FLEXORA_SHOTS)
     await page.screenshot({ path: process.env.FLEXORA_SHOTS + '/dashboard.png', fullPage: true });
   await page.setViewportSize({ width: 375, height: 812 });

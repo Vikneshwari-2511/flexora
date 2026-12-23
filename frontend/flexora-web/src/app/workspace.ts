@@ -66,7 +66,7 @@ export class Workspace {
     return new Date(utc).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
   }
   ngOnInit() {
-    if (this.business().role !== 'Owner' || this.plan().status === 'None')
+    if (this.business().role !== 'Owner' || ['None', 'Cancelled'].includes(this.plan().status))
       this.tab.set('Subscription');
     if (this.business().role === 'Owner') void this.reload();
   }

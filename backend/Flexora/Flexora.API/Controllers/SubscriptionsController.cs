@@ -69,9 +69,29 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
             .Select(l => (l.LimitCode, l.Unit)).Distinct()
             .Select(l => new { l.LimitCode, unit = l.Unit.ToString(),
                 maximum = access.GetEffectiveLimit(tenant, sub, l.LimitCode, l.Unit) });
-        return Ok(new { status = sub.Status.ToString(), sub.TotalAmount, sub.Currency,
+        return Ok(new { status = sub.Status.ToString(), sub.TotalAmount, sub.Currency, sub.LastChangedAt,
             enabled = access.GetEnabledFeatureCodes(tenant, sub), limits,
             items = sub.GetActiveItems().Select(i => new { i.Feature.Code, i.UnitPrice }) });
+    }
+
+    public sealed record Cancellation(DateTimeOffset LastChangedAt);
+
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<IActionResult> Cancel(Guid id, Cancellation request, CancellationToken ct)
+    {
+        if (!await website.BindMemberAsync(id, ct)) return NotFound();
+        if (current.Role != TenantRole.Owner) return Forbid();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({id.ToString()}, 0))", ct);
+        var sub = await LoadAsync(ct);
+        if (sub is null || sub.Status is not (SubscriptionStatus.Active or SubscriptionStatus.Paused)
+            || sub.LastChangedAt != request.LastChangedAt)
+            return Conflict(new { error = "The plan changed. Reload before cancelling." });
+        sub.Cancel(DateTimeOffset.UtcNow, user.GetRequiredUserId());
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return NoContent();
     }
 
     [HttpPost("{id:guid}/preview")]
@@ -100,7 +120,9 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
         var features = (await Catalogue(ct)).Where(f => codes.Contains(f.Code)).ToList();
         if (features.Count != codes.Count) return BadRequest(new { error = "Unknown feature" });
         var existing = await LoadAsync(ct);
-        var sub = existing ?? new Subscription(id);
+        var sub = existing?.Status == SubscriptionStatus.Cancelled
+            ? new Subscription(id, existing.BillingCycle, existing.Currency)
+            : existing ?? new Subscription(id);
         var now = DateTimeOffset.UtcNow;
         PricingPreview preview;
         try { preview = sub.PreviewPricing(features, now); }
@@ -125,10 +147,14 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
         }
         else
         {
-            sub.ChangeFeatures(features, now, user.GetRequiredUserId());
+            if (existing.Status == SubscriptionStatus.Cancelled)
+                existing.Resubscribe(features, now, user.GetRequiredUserId());
+            else
+                existing.ChangeFeatures(features, now, user.GetRequiredUserId());
+            sub = existing;
         }
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
-        return Ok(new { sub.Id, sub.TotalAmount, sub.Currency, simulated = true });
+        return Ok(new { sub.Id, sub.TotalAmount, sub.Currency, sub.LastChangedAt, simulated = true });
     }
 }

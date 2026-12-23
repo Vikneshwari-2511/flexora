@@ -257,6 +257,26 @@ public sealed class BrowserTests
             new { name = "Guest", phone = "9000000000", message = "Hello" })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
+        var plans = $"/api/v1/subscriptions/{id}";
+        var before = await owner.GetFromJsonAsync<JsonElement>(plans);
+        var cancel = new { lastChangedAt = before.GetProperty("lastChangedAt").GetDateTimeOffset() };
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(plans + "/cancel", cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(plans + "/cancel", cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(plans + "/cancel", cancel)).StatusCode);
+        var stopped = await owner.GetFromJsonAsync<JsonElement>(plans);
+        Assert.Equal("Cancelled", stopped.GetProperty("status").GetString());
+        Assert.Equal(0, stopped.GetProperty("enabled").GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(logo)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site + "/catalogue")).StatusCode);
+        var codes = new[] { "WEBSITE" };
+        var quote = await owner.PostAsJsonAsync(plans + "/preview", new { codes });
+        var token = (await quote.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        (await owner.PostAsJsonAsync(plans + "/confirm", new { codes, token })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(plans + "/cancel", cancel)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(logo)).StatusCode);
+        var restored = await visitor.GetFromJsonAsync<JsonElement>(site);
+        Assert.Equal("வணக்கம்", restored.GetProperty("description").GetString());
         await db.Subscriptions.IgnoreQueryFilters().Where(s => s.TenantId == id)
             .ExecuteUpdateAsync(x => x.SetProperty(s => s.Status, SubscriptionStatus.Paused));
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
@@ -347,7 +367,7 @@ public sealed class BrowserTests
                     new { name = "Guest", message = "Hello", website = "spam" })).StatusCode);
             Assert.Contains(HttpStatusCode.TooManyRequests, attempts);
             Assert.Equal(2, await db.Enquiries.IgnoreQueryFilters().CountAsync(e => e.TenantId == id));
-            Assert.Equal(3, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
+            Assert.Equal(5, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, false));
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);

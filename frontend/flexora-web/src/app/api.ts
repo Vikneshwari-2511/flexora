@@ -11,6 +11,7 @@ export interface Business {
 export interface Plan {
   status: string;
   totalAmount?: number;
+  lastChangedAt?: string;
   enabled: string[];
   items?: { code: string; unitPrice: number }[];
 }

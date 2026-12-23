@@ -96,16 +96,24 @@
             <h2>₹{{ p.totalAmount ?? 0 }}<small> / month</small></h2>
             <p>{{ chosen().length }} features selected</p>
             @if (b.role === 'Owner') {
+              @if (p.status === "Cancelled") {
+                <p>Choose a new plan. Confirming will bring a previously published site back online.</p>
+              }
               @if (quote(); as q) {
                 <div class="line">
                   New monthly total <b class="amount">₹{{ q.preview.newAmount }}</b>
                 </div>
                 <button class="btn" (click)="confirm()" [disabled]="busy() || locked()">
-                  Confirm demo plan →
+                  {{ p.status === "Cancelled" ? "Confirm re-subscription" : "Confirm demo plan →" }}
                 </button>
               } @else {
                 <button class="btn" (click)="preview()" [disabled]="busy() || locked()">
                   Preview price →
+                </button>
+              }
+              @if (p.status === "Active" || p.status === "Paused") {
+                <button class="plain" (click)="cancelPlan()" [disabled]="busy() || locked() || !p.lastChangedAt">
+                  Cancel subscription
                 </button>
               }
               <small

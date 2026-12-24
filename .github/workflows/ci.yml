@@ -1,0 +1,72 @@
+name: Flexora CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flexora-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore and build Release
+        shell: pwsh
+        run: |
+          dotnet restore backend/Flexora/Flexora.slnx
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build backend/Flexora/Flexora.slnx --no-restore -c Release
+      - name: Run tests on a fresh PostgreSQL 17 cluster
+        shell: pwsh
+        run: ./scripts/ci-postgres.ps1
+      - name: Verify both test reports
+        if: always()
+        shell: pwsh
+        run: ./scripts/check-test-reports.ps1 -Directory "$env:RUNNER_TEMP/FlexoraResults"
+      - name: Save test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flexora-test-reports
+          path: ${{ runner.temp }}/FlexoraResults/*.trx
+          if-no-files-found: error
+          retention-days: 7
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/flexora-web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/flexora-web/package-lock.json
+      - run: npm ci
+      - run: npm run build -- --configuration production
+      - name: Verify browser entry point
+        run: test -s dist/flexora-web/browser/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flexora-angular
+          path: frontend/flexora-web/dist/flexora-web/browser/
+          if-no-files-found: error
+          retention-days: 7

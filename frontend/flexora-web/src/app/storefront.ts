@@ -27,6 +27,21 @@ export class Storefront {
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   }
+  sweet = computed(() => this.industry().code === 'BAKERY' && this.site().template === 'Studio');
+  featured = computed(() => this.items().find((i) => i.isAvailable && i.imageUrl));
+  query = signal('');
+  menu = computed(() => {
+    const term = this.query().trim().toLowerCase();
+    return this.sweet() && term
+      ? this.items().filter((i) =>
+          [i.name, i.description].some((t) => t?.toLowerCase().includes(term)),
+        )
+      : this.items();
+  });
+  searchBakes(root: HTMLElement, term: string) {
+    this.query.set(term);
+    this.browseBakery(root, '.products');
+  }
   details = signal(false);
   start() {
     if (this.preview()) return;

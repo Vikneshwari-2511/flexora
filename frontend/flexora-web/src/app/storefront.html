@@ -5,6 +5,7 @@
   class="store"
   #root
   [class.maavu]="maavu()"
+  [class.sweet]="sweet()"
   [class.dark-shade]="!light()"
   [attr.data-sector]="kind.code"
   [attr.data-theme]="mood()"
@@ -89,6 +90,114 @@
         }
       </div>
     </section>
+  } @else if (sweet()) {
+    <section class="sweet-panel">
+      <div class="sweet-nav">
+        <div class="sweet-mark">
+          @if (s.logoUrl) {
+            <img [src]="s.logoUrl" alt="" />
+          } @else {
+            <svg
+              viewBox="0 0 48 56"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M7 32h34l-5 20H12zM17 37l2 10m12-10-2 10m-5-10v10M9 32C-1 26 9 18 17 20 8 15 16 4 24 3c-3 11 23 8 12 19 9 0 11 10 3 10M17 20q9 6 19 2"
+              />
+            </svg>
+          }
+          <strong>{{ s.name }}</strong>
+        </div>
+        @if (items().length) {
+          <button type="button" (click)="searchBakes(root, '')">
+            {{ ta ? 'பட்டியல்' : 'Menu' }}
+          </button>
+        }
+        @if (s.galleryUrls.length) {
+          <button type="button" (click)="browseBakery(root, '.photos')">
+            {{ ta ? 'படங்கள்' : 'Gallery' }}
+          </button>
+        }
+        <button type="button" (click)="browseBakery(root, '.contact-grid')">
+          {{ ta ? 'தொடர்பு' : 'Contact' }}
+        </button>
+        @if (!preview()) {
+          <button type="button" class="sweet-btn request" (click)="start()">
+            {{ ta ? 'விவரங்கள் கேட்க' : kind.action }}
+          </button>
+        }
+      </div>
+      <div class="sweet-main">
+        <div class="sweet-text">
+          <h1>{{ (ta && s.tamilHeadline) || s.headline || s.name }}</h1>
+          <p>{{ (ta && s.tamilDescription) || s.description }}</p>
+          @if (items().length) {
+            <form
+              class="sweet-find"
+              (submit)="$event.preventDefault(); searchBakes(root, box.value)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="M15 15l7 7" />
+              </svg>
+              <input
+                #box
+                type="search"
+                aria-label="Search bake menu"
+                [value]="query()"
+                (input)="query.set(box.value)"
+                [placeholder]="ta ? 'பட்டியலில் தேடுங்கள்' : 'Find a favourite'"
+                maxlength="100"
+              />
+              <button class="sweet-btn">{{ ta ? 'தேடு' : 'Search' }}</button>
+            </form>
+            <div class="sweet-chips">
+              @for (item of items().slice(0, 3); track item.id) {
+                <button type="button" (click)="searchBakes(root, item.name)">
+                  {{ item.name }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <div class="sweet-art">
+          <div class="sweet-frame">
+            <img
+              class="banner"
+              [src]="s.bannerUrl || featured()?.imageUrl || '/maavu/g_cupcakes.webp'"
+              [alt]="s.bannerUrl ? s.name : featured()?.name || ''"
+            />
+          </div>
+          @if (!s.bannerUrl && featured(); as pick) {
+            @if (pick.price != null) {
+              <strong class="sweet-price" [attr.aria-label]="pick.name + ' ₹' + pick.price"
+                >₹{{ pick.price }}</strong
+              >
+            }
+          }
+          <svg
+            viewBox="0 0 150 104"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 17c65-48 98 65 53 61s34-93 80 7m-23-8 25 12-1-26" />
+          </svg>
+        </div>
+      </div>
+    </section>
   } @else {
     <div class="cover" [class.has-photo]="s.bannerUrl">
       @if (s.bannerUrl) {
@@ -143,8 +252,14 @@
   @if (items().length) {
     <section class="products">
       <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : maavu() ? "today's counter" : kind.catalogue }}</h3>
+      @if (sweet() && query()) {
+        <div class="sweet-results" role="status">
+          {{ menu().length }} / {{ items().length }}
+          <button type="button" (click)="query.set('')">{{ ta ? 'அனைத்தும்' : 'Show all' }}</button>
+        </div>
+      }
       <div class="cards">
-        @for (i of items(); track i.id) {
+        @for (i of menu(); track i.id) {
           <article class="box">
             @if (i.imageUrl) {
               <img loading="lazy" decoding="async" [src]="i.imageUrl" [alt]="i.name" />
@@ -205,6 +320,19 @@
     <div>
       <h3>{{ ta ? 'தொடர்புக்கு' : 'Get in touch' }}</h3>
       <p>{{ address() }}</p>
+      @if (sweet()) {
+        <div class="sweet-links">
+          @if (s.phone) {
+            <a [href]="'tel:' + s.phone">{{ s.phone }}</a>
+          }
+          @if (s.email) {
+            <a [href]="'mailto:' + s.email">{{ s.email }}</a>
+          }
+          @if (s.whatsAppUrl) {
+            <a [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
+          }
+        </div>
+      }
       @for (link of links; track link) {
         @if (s.socialLinks?.[link]; as href) {
           <a class="plain social" [href]="href" target="_blank" rel="noopener">{{ link }} ↗</a>

@@ -39,15 +39,21 @@ export class Directory {
   sequence = 0;
   sample = computed<Site>(() => {
     const s = this.selected(),
+      sweet = s.code === 'BAKERY' && this.shape() === 1,
       t = themes[this.palette()];
     return {
       name: s.code === 'BAKERY' && !this.shape() ? 'maavu' : s.sample,
       category: s.label,
       categoryCode: s.code,
       slug: 'example',
-      headline: s.code === 'BAKERY' && !this.shape() ? 'baked before the city wakes.' : s.line,
+      headline:
+        s.code === 'BAKERY' && !this.shape()
+          ? 'baked before the city wakes.'
+          : sweet
+            ? 'Little cakes, big smiles.'
+            : s.line,
       brandColor: t.color,
-      headingFont: t.font,
+      headingFont: sweet ? 'Modern' : t.font,
       template: layouts[this.shape()],
       galleryUrls: [],
       workingHours: [],
@@ -59,7 +65,9 @@ export class Directory {
       description:
         s.code === 'BAKERY' && !this.shape()
           ? 'Breads, pastries and celebration cakes, baked in small batches from 5 am, every day in Chennai.'
-          : null,
+          : sweet
+            ? 'Cupcakes, buttery pastries and cookies, baked in small batches. Pick your favourite for collection.'
+            : null,
       email: null,
       phone: null,
       whatsAppNumber: null,
@@ -72,7 +80,11 @@ export class Directory {
     this.selected().examples.map((name, i) => ({
       name:
         this.selected().code === 'BAKERY'
-          ? ['Strawberry cake', 'Butter croissant', 'Chocolate chunk cookie'][i]
+          ? [
+              this.shape() === 1 ? 'Cupcakes' : 'Strawberry cake',
+              'Butter croissant',
+              'Chocolate chunk cookie',
+            ][i]
           : name,
       id: String(i),
       kind: this.selected().service ? 'Service' : 'Product',
@@ -81,9 +93,12 @@ export class Directory {
       description: null,
       imageUrl:
         this.selected().code === 'BAKERY'
-          ? '/maavu/' + ['p_strawcake', 'p_croissant', 'p_chunk'][i] + '.webp'
+          ? '/maavu/' +
+            [this.shape() === 1 ? 'g_cupcakes' : 'p_strawcake', 'p_croissant', 'p_chunk'][i] +
+            '.webp'
           : null,
-      price: this.selected().code === 'BAKERY' ? [850, 140, 95][i] : null,
+      price:
+        this.selected().code === 'BAKERY' ? [this.shape() === 1 ? 125 : 850, 140, 95][i] : null,
     })),
   );
   constructor() {

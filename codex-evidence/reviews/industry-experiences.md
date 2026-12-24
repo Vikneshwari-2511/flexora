@@ -28,3 +28,11 @@ The request travels as a labelled enquiry message. Owners review availability an
 The first Bakery layout uses the existing Classic key. Choose Butter to reproduce the yellow reference or select any other preset. Existing sites keep their saved colour. The source bakery HTML supplied by the project owner provided the pastry and photography assets. Fonts are bundled locally. The Angular implementation uses the owner catalogue, hours, gallery and enquiry pipeline. The sample cart, checkout, newsletter, fixed opening claims and branch addresses are excluded.
 
 [Butter](../screenshots/maavu1200.png) · [Blush](../screenshots/maavu1180.png) · [Mobile](../screenshots/maavu375.png)
+
+## Bakery design 2 — Sweet Bakery
+
+Choose Bakery → Sweet Bakery in the design gallery. Studio is the saved layout key. The design adapts the supplied cream and blue reference with a curved photo, bakery logo and menu search. The cupcake photograph comes from the supplied Maavu HTML. No remote assets are required.
+
+A merchant banner takes priority. Otherwise the first available item with an image is featured, with a price only when that item has a listed price. A decorative cupcake fallback has no price. Search filters the public catalogue by name and description. Show all restores the menu without changing the enquiry form.
+
+[Desktop](../screenshots/sweet1200.png) · [Mobile](../screenshots/sweet375.png) · [Blush](../screenshots/sweet1180.png)

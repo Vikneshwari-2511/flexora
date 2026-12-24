@@ -346,6 +346,16 @@ test('industry gallery offers 210 combinations on mobile', async ({ page }) => {
         await expect(store.locator('.pastry')).toHaveCount(4);
         await expect(store.locator('.pastry').first()).toHaveJSProperty('complete',true);
       }
+      if (code === 'BAKERY' && j === 1) {
+        await expect(store.locator('.sweet-price')).toHaveText('₹125');
+        const search = store.getByLabel('Search bake menu');
+        await search.fill('CROISSANT');
+        await search.press('Enter');
+        await expect(store.locator('.cards article')).toHaveCount(1);
+        await expect(store.locator('.cards article')).toContainText('Butter croissant');
+        await store.getByRole('button', {name:'Show all'}).click();
+        await expect(store.locator('.cards article')).toHaveCount(3);
+      }
       for (let k = 0; k < 10; k++) {
         await options.last().locator('button').nth(k).click();
         await expect(store).toHaveAttribute('data-theme', String(k));

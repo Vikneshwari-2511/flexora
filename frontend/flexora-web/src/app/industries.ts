@@ -10,7 +10,7 @@ export const sectors = [
     task: 'Pickup requests',
     next: 'Check quantity, dietary needs and pickup time',
     examples: ['Pistachio cake', 'Milk bread', 'Butter cookies'],
-    designs: ['Maavu', 'Sweet Bakery', 'Counter menu'],
+    designs: ['Maavu', 'Sweet Bakery', 'Crumb & Co.'],
     service: false,
   },
   {

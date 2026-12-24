@@ -28,6 +28,19 @@ export class Storefront {
     });
   }
   sweet = computed(() => this.industry().code === 'BAKERY' && this.site().template === 'Studio');
+  counter = computed(() => this.industry().code === 'BAKERY' && this.site().template === 'Market');
+  chosen = signal<string | null>(null);
+  pick = computed<Item | undefined>(
+    () =>
+      this.items().find((i) => i.id === this.chosen()) ??
+      this.items().find((i) => i.isAvailable) ??
+      this.items()[0],
+  );
+  stepPick(delta: number) {
+    const list = this.items();
+    if (list.length)
+      this.chosen.set(list[(list.indexOf(this.pick()!) + delta + list.length) % list.length].id);
+  }
   featured = computed(() => this.items().find((i) => i.isAvailable && i.imageUrl));
   query = signal('');
   menu = computed(() => {

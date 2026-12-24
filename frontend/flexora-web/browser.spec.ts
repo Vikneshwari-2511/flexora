@@ -356,6 +356,15 @@ test('industry gallery offers 210 combinations on mobile', async ({ page }) => {
         await store.getByRole('button', {name:'Show all'}).click();
         await expect(store.locator('.cards article')).toHaveCount(3);
       }
+      if (code === 'BAKERY' && j === 2) {
+        const selected = store.locator('.crumb-caption');
+        await expect(selected).toContainText('Fudge brownie');
+        await store.getByLabel('Previous pastry').click();
+        await expect(selected).toContainText('Cheesecake');
+        await store.locator('.crumb-rows button').nth(2).click();
+        await expect(selected).toContainText('Fruit tart');
+        await expect(store.locator('.crumb-film > img')).toHaveAttribute('src', /g_tarts/);
+      }
       for (let k = 0; k < 10; k++) {
         await options.last().locator('button').nth(k).click();
         await expect(store).toHaveAttribute('data-theme', String(k));

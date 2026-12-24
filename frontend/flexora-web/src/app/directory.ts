@@ -6,6 +6,38 @@ import { Emblem } from './illustration';
 import { Storefront } from './storefront';
 import { Site, Item } from './models';
 
+const counterSample: Item[] = [
+  {
+    name: 'Fudge brownie',
+    description: 'Dark chocolate, sea salt',
+    price: 135,
+    imageUrl: '/maavu/g_brownies.webp',
+  },
+  {
+    name: 'Chocolate éclair',
+    description: 'Choux pastry, cocoa cream, ganache',
+    price: 160,
+    imageUrl: '/maavu/g_eclair.webp',
+  },
+  {
+    name: 'Fruit tart',
+    description: 'Vanilla cream, seasonal fruit, shortcrust',
+    price: 185,
+    imageUrl: '/maavu/g_tarts.webp',
+  },
+  {
+    name: 'Cheesecake',
+    description: 'Cream cheese, biscuit crumb',
+    price: 225,
+    imageUrl: '/maavu/g_cheesecake.webp',
+  },
+].map((item, i) => ({
+  ...item,
+  id: String(i),
+  kind: 'Product',
+  isAvailable: true,
+  isEnabled: true,
+}));
 interface Listing {
   name: string;
   slug: string;
@@ -39,15 +71,17 @@ export class Directory {
   sequence = 0;
   sample = computed<Site>(() => {
     const s = this.selected(),
+      crumb = s.code === 'BAKERY' && this.shape() === 2,
       sweet = s.code === 'BAKERY' && this.shape() === 1,
       t = themes[this.palette()];
     return {
-      name: s.code === 'BAKERY' && !this.shape() ? 'maavu' : s.sample,
+      name: crumb ? 'Crumb & Co.' : s.code === 'BAKERY' && !this.shape() ? 'maavu' : s.sample,
       category: s.label,
       categoryCode: s.code,
       slug: 'example',
-      headline:
-        s.code === 'BAKERY' && !this.shape()
+      headline: crumb
+        ? 'The pastry counter'
+        : s.code === 'BAKERY' && !this.shape()
           ? 'baked before the city wakes.'
           : sweet
             ? 'Little cakes, big smiles.'
@@ -77,29 +111,31 @@ export class Directory {
     };
   });
   items = computed<Item[]>(() =>
-    this.selected().examples.map((name, i) => ({
-      name:
-        this.selected().code === 'BAKERY'
-          ? [
-              this.shape() === 1 ? 'Cupcakes' : 'Strawberry cake',
-              'Butter croissant',
-              'Chocolate chunk cookie',
-            ][i]
-          : name,
-      id: String(i),
-      kind: this.selected().service ? 'Service' : 'Product',
-      isEnabled: true,
-      isAvailable: true,
-      description: null,
-      imageUrl:
-        this.selected().code === 'BAKERY'
-          ? '/maavu/' +
-            [this.shape() === 1 ? 'g_cupcakes' : 'p_strawcake', 'p_croissant', 'p_chunk'][i] +
-            '.webp'
-          : null,
-      price:
-        this.selected().code === 'BAKERY' ? [this.shape() === 1 ? 125 : 850, 140, 95][i] : null,
-    })),
+    this.selected().code === 'BAKERY' && this.shape() === 2
+      ? counterSample
+      : this.selected().examples.map((name, i) => ({
+          name:
+            this.selected().code === 'BAKERY'
+              ? [
+                  this.shape() === 1 ? 'Cupcakes' : 'Strawberry cake',
+                  'Butter croissant',
+                  'Chocolate chunk cookie',
+                ][i]
+              : name,
+          id: String(i),
+          kind: this.selected().service ? 'Service' : 'Product',
+          isEnabled: true,
+          isAvailable: true,
+          description: null,
+          imageUrl:
+            this.selected().code === 'BAKERY'
+              ? '/maavu/' +
+                [this.shape() === 1 ? 'g_cupcakes' : 'p_strawcake', 'p_croissant', 'p_chunk'][i] +
+                '.webp'
+              : null,
+          price:
+            this.selected().code === 'BAKERY' ? [this.shape() === 1 ? 125 : 850, 140, 95][i] : null,
+        })),
   );
   constructor() {
     void this.load();

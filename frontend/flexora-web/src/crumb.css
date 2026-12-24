@@ -1,0 +1,217 @@
+.store.counter {
+  --ink-c: #28241e;
+  --stock: color-mix(in srgb, var(--accent) 9%, #fffaf0);
+
+}
+.crumb {
+  display: grid;
+  grid-template-columns: 48% 52%;
+  background: var(--stock);
+  color: var(--ink-c);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.crumb-film {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 80px;
+  padding: 4cqw;
+  min-height: 57cqw;
+  background: #312316;
+  color: white;
+}
+.crumb-film > img,
+.crumb-film:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.crumb-film:after {
+  content: '';
+  background: linear-gradient(#140900bf, transparent 30%, transparent 43%, #120b05aa 75%, #120b05f2);
+  z-index: -1;
+}
+.crumb-film app-emblem {
+  position: absolute;
+  inset: 30%;
+  color: var(--accent);
+  z-index: -2;
+}
+.crumb-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    400 clamp(22px, 3.2cqw, 54px)/1 'Young Serif',
+    Georgia,
+    serif;
+  letter-spacing: -0.055em;
+}
+.crumb-brand :is(svg, img) {
+  width: 1.25em;
+  flex: none;
+  color: var(--accent);
+}
+.crumb-caption small{color:white}
+.crumb-rows button small{color:inherit}
+.crumb-caption strong {
+  display: block;
+  margin-top: 10px;
+  font:
+    italic 400 clamp(36px, 5.5cqw, 80px)/1 'Instrument Serif',
+    serif;
+}
+.crumb .crumb-caption p {
+  color: white;
+  margin: 12px 0 0;
+  line-height: 1.4;
+  max-height: 6em;
+  overflow: auto;
+}
+.crumb-list {
+  padding: 4cqw;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.6cqw;
+}
+.crumb-top,
+.crumb-end {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.crumb-top {
+  justify-content: space-between;
+  border-bottom: 1px solid;
+  padding-bottom: 1.4em;
+}
+.crumb-top span,
+.crumb-caption small,
+.crumb-rows small {
+  font: 600 12px monospace;
+  letter-spacing: 0.13em;
+}
+.crumb-top button {
+  font-size: 15px;
+  font-weight: 650;
+}
+.store.counter .crumb h1 {
+  font:
+    400 clamp(42px, 6.6cqw, 110px)/0.99 'Young Serif',
+    Georgia,
+    serif;
+  color: inherit;
+  letter-spacing: -0.055em;
+  margin: 0;
+  text-wrap: balance;
+}
+.crumb-list > p {
+  margin: 0;
+  color: inherit;
+}
+.crumb-rows {
+  max-height: 380px;
+  overflow: auto;
+  border-top: 1px solid #39281036;
+}
+.crumb-rows button {
+  width: 100%;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  text-align: left;
+  gap: 1.4cqw;
+  padding: 1.6cqw 1cqw;
+  font-size: clamp(16px, 1.85cqw, 26px);
+  font-weight: 600;
+  border-bottom: 1px solid #39281036;
+  min-height: 50px;
+}
+.crumb-rows b {
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.crumb-rows button:hover {
+  background: #0001;
+}
+.crumb-rows button[aria-pressed='true'],
+.crumb-end .request {
+  background: var(--accent);
+  color: var(--contrast);
+}
+.crumb-end button {
+  border: 1px solid;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  font-size: 22px;
+}
+.crumb-end .request {
+  border: 0;
+  width: auto;
+  height: auto;
+  padding: 14px 19px;
+  border-radius: 30px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.crumb-end :is(small, .request) {
+  margin-left: auto;
+}
+.crumb-end button:hover {
+  background: var(--ink-c);
+  color: white;
+}
+.crumb button:focus-visible {
+  outline: 3px double currentColor;
+  outline-offset: -4px;
+}
+@container (max-width:720px) {
+  .crumb {
+    grid-template-columns: 100%;
+  }
+  .crumb-film {
+    min-height: clamp(300px, 90cqw, 390px);
+    padding: 6cqw;
+  }
+  .crumb-list {
+    padding: 6cqw;
+    gap: 20px;
+  }
+  .crumb-rows button {
+    padding: 14px 8px;
+    gap: 10px;
+  }
+  .crumb-end small {
+    font-size: 12px;
+  }
+  .crumb-end .request {
+    font-size: 14px;
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .crumb-film > img {
+    animation: crumbFocus 0.55s ease-out;
+  }
+  .crumb-rows button {
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+}
+@keyframes crumbFocus {
+  from {
+    opacity: 0.5;
+    transform: scale(1.06);
+  }
+}

@@ -4,6 +4,7 @@
 <div
   class="store"
   #root
+  [class.counter]="counter()"
   [class.maavu]="maavu()"
   [class.sweet]="sweet()"
   [class.dark-shade]="!light()"
@@ -198,6 +199,107 @@
         </div>
       </div>
     </section>
+  } @else if (counter()) {
+    @let current = pick();
+    <section class="crumb">
+      <div class="crumb-film">
+        @for (entry of [current]; track entry?.id) {
+          @if (entry?.imageUrl || s.bannerUrl || !entry) {
+            <img
+              [src]="entry?.imageUrl || s.bannerUrl || '/maavu/ph_baguette.webp'"
+              [alt]="entry?.imageUrl ? entry?.name : ''"
+            />
+          } @else {
+            <app-emblem code="BAKERY" />
+          }
+        }
+        <div class="crumb-brand">
+          @if (s.logoUrl) {
+            <img [src]="s.logoUrl" alt="" />
+          } @else {
+            <svg
+              viewBox="0 0 44 44"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                d="M5 39L36 8M16 28Q2 25 7 13q9 4 9 15 11-2 15 6-9 7-15-6ZM25 19Q12 16 17 5q8 4 8 14 11-2 15 6-9 6-15-6ZM28 16Q26 5 40 3 39 15 28 16Z"
+              />
+            </svg>
+          }
+          {{ s.name }}
+        </div>
+        @if (current) {
+          <div class="crumb-caption" aria-live="polite">
+            <small
+              >{{ ta ? 'தேர்வு' : 'SELECTION' }} /
+              {{ (items().indexOf(current) + 1).toString().padStart(2, '0') }}</small
+            >
+            <strong>{{ current.name }}</strong>
+            @if (current.description) {
+              <p>{{ current.description }}</p>
+            }
+          </div>
+        }
+      </div>
+      <div class="crumb-list">
+        <div class="crumb-top">
+          <span>✳ &nbsp; {{ ta ? 'பேக்கரி' : 'BAKERY' }}</span
+          ><button type="button" (click)="browseBakery(root, '.contact-grid')">
+            {{ ta ? 'தொடர்பு' : 'Contact' }} ↗
+          </button>
+        </div>
+        <h1>{{ (ta && s.tamilHeadline) || s.headline || (ta ? 'பட்டியல்' : 'The bake menu') }}</h1>
+        @if (s.description || (ta && s.tamilDescription)) {
+          <p>{{ (ta && s.tamilDescription) || s.description }}</p>
+        }
+        @if (current) {
+          <div class="crumb-rows">
+            @for (i of items(); track i.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="current.id === i.id"
+                (click)="chosen.set(i.id)"
+              >
+                <small>{{ ($index + 1).toString().padStart(2, '0') }}</small><span>{{
+                  i.name
+                }}</span>
+                <b>{{
+                  !i.isAvailable
+                    ? ta
+                      ? 'இல்லை'
+                      : 'Sold out'
+                    : i.price == null
+                      ? ta
+                        ? 'கேட்க'
+                        : 'Ask'
+                      : '₹' + i.price
+                }}</b>
+              </button>
+            }
+          </div>
+        }
+        <div class="crumb-end">
+          @if (items().length > 1) {
+            <button type="button" aria-label="Previous pastry" (click)="stepPick(-1)">←</button
+            ><button type="button" aria-label="Next pastry" (click)="stepPick(1)">→</button>
+          }
+          @if (preview()) {
+            <small>{{ ta ? 'தேர்வு செய்யவும்' : 'Select a bake to preview' }}</small>
+          } @else if (!current || current.isAvailable) {
+            <button
+              type="button"
+              class="request"
+              (click)="form.controls.itemId.setValue(current?.id || ''); start()"
+            >
+              {{ ta ? 'விவரங்கள் கேட்க' : 'Plan a pickup' }} ↗
+            </button>
+          }
+        </div>
+      </div>
+    </section>
   } @else {
     <div class="cover" [class.has-photo]="s.bannerUrl">
       @if (s.bannerUrl) {
@@ -249,7 +351,7 @@
       </div>
     </section>
   }
-  @if (items().length) {
+  @if (items().length && !counter()) {
     <section class="products">
       <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : maavu() ? "today's counter" : kind.catalogue }}</h3>
       @if (sweet() && query()) {
@@ -320,7 +422,7 @@
     <div>
       <h3>{{ ta ? 'தொடர்புக்கு' : 'Get in touch' }}</h3>
       <p>{{ address() }}</p>
-      @if (sweet()) {
+      @if (sweet() || counter()) {
         <div class="sweet-links">
           @if (s.phone) {
             <a [href]="'tel:' + s.phone">{{ s.phone }}</a>

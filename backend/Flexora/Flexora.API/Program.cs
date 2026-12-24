@@ -56,6 +56,22 @@ builder.Services.AddRateLimiter(options =>
 });
 var app = builder.Build();
 app.UseExceptionHandler();
+var demo = app.Environment.IsEnvironment("LocalDemo");
+if (demo)
+{
+    var connection = new Npgsql.NpgsqlConnectionStringBuilder(
+        app.Configuration.GetConnectionString("Flexora"));
+    if (connection.Host != "127.0.0.1" || connection.Port != 55435 ||
+        connection.Database != "flexora_demo_test" || connection.Username != "flexora_demo")
+        throw new InvalidOperationException("LocalDemo requires the dedicated loopback demo database.");
+    app.Urls.Clear();
+    app.Urls.Add("https://localhost:7443");
+    await using var scope = app.Services.CreateAsyncScope();
+    var db = scope.ServiceProvider.GetRequiredService<FlexoraDbContext>();
+    await db.Database.MigrateAsync();
+    await FeatureSeed.RunAsync(db);
+    await CategorySeed.RunAsync(db);
+}
 if (args.Contains("--seed-features"))
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -93,6 +109,13 @@ app.Use(async (context, next) =>
     context.Response.Headers["X-Frame-Options"] = "DENY";
     await next();
 });
+if (demo)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+    foreach (var path in new[] { "/login", "/register", "/dashboard", "/platform", "/site/{slug}" })
+        app.MapFallbackToFile(path, "index.html");
+}
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

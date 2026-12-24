@@ -11,6 +11,24 @@ Business owners can select the features they need, manage their
 subscriptions and expand their digital capabilities as their businesses
 grow.
 
+## Windows demo
+
+The local demo uses the .NET 10 SDK and PostgreSQL 17 tools on Windows x64.
+No cloud account or subscription payment is required. See the
+[launch guide and sample bakery walkthrough](scripts/release/README.txt).
+
+To package from the repository root with PowerShell 7.3+, Node 24 and the
+.NET 10 SDK, run:
+
+```powershell
+./scripts/build-demo.ps1
+```
+
+The build uses npm ci and dotnet restore. Use a clean checkout or stop
+the Angular dev server first. The ZIP and SHA256 file appear in artifacts/.
+Alternatively, manually dispatch Flexora CI and download the windows demo
+artifact after all jobs succeed. Extract the inner ZIP before launching.
+
 ## Project Status
 
 🚧 Under Active Development

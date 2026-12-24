@@ -74,7 +74,7 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await page.getByRole('button', { name: /Confirm demo plan/ }).click();
   await expect(page.getByText(/Plan saved/)).toBeVisible();
   await page.getByRole('button', { name: 'Log out' }).click();
-  await page.waitForURL('https://localhost:4200/');
+  await page.waitForURL('/');
   await page.goto('/dashboard');
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByLabel('Business name')).toHaveCount(0);
@@ -167,9 +167,9 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   const visitor = await page
     .context()
     .browser()!
-    .newPage({ ignoreHTTPSErrors: true, viewport: { width: 375, height: 812 } });
+    .newPage({ ignoreHTTPSErrors: process.env.FLEXORA_PACKAGED_DEMO !== '1', viewport: { width: 375, height: 812 } });
   await useRelease(visitor);
-  await visitor.goto('https://localhost:4200/site/' + slug);
+  await visitor.goto(new URL('/site/' + slug, page.url()).href);
   await expect(visitor.locator('.store')).toHaveAttribute('data-layout', 'Studio');
   await expect(visitor.locator('.store')).toHaveAttribute('data-font', 'Traditional');
   await expect(visitor.locator('img.banner')).toBeVisible();

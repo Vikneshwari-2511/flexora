@@ -3,7 +3,7 @@
   padding: clamp(40px, 6vw, 86px) 0;
   border-top: 1px solid var(--line);
 }
-.discovery h2 {
+.wrap.discovery h2 {
   margin: 14px 0 32px;
   font-size: clamp(34px, 4.4vw, 64px);
 }
@@ -46,10 +46,34 @@
 }
 .industries app-emblem {
   color: var(--tone, var(--teal));
-  width: 84px;
+  width: 64px;
   max-width: 100%;
 }
-.industries button[aria-pressed='true'] {
+.discovery .industries button {
+  background: color-mix(in srgb, var(--tone, #475569) 9%, #fffefa);
+  border: 1px solid color-mix(in srgb, var(--tone, #475569) 14%, transparent);
+  color: color-mix(in srgb, var(--tone, #475569) 74%, #111);
+  border-radius: 16px;
+  justify-content: center;
+  line-height: 1.25;
+}
+.discovery .industries button:hover {
+  border-color: currentColor;
+}
+.discovery .browse strong {
+  font-size: 21px;
+  margin-right: 16px;
+}
+.discovery .empty-directory {
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+  background: #ffffff80;
+  border: 1px dashed #c4cec4;
+  border-radius: 14px;
+  color: #49665d;
+}
+.discovery .industries button[aria-pressed='true'] {
   outline: 2px solid var(--tone, var(--teal));
   background: color-mix(in srgb, var(--tone, var(--teal)) 8%, white);
 }

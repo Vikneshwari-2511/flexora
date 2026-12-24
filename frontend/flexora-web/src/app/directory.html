@@ -4,12 +4,17 @@
   <div class="industries">
     @for (s of sectors; track s.code) {
       <button [attr.aria-pressed]="category() === s.code" (click)="choose(s.code)">
-        <app-emblem [code]="s.code" />{{ s.label }}
+        <app-emblem class="category-icon" [code]="s.code" /><span>{{ s.label }}</span>
       </button>
     }
   </div>
   <div class="browse">
-    <button class="textlink" (click)="choose('')">All businesses</button>
+    <div>
+      <strong>{{ category() ? selected().label : 'All businesses' }}</strong>
+      @if (category() || term) {
+        <button class="textlink" (click)="choose('')">Clear filters</button>
+      }
+    </div>
     <form (submit)="$event.preventDefault(); load()">
       <input
         aria-label="Find a business"
@@ -35,7 +40,13 @@
           <span>Visit website ↗</span>
         </a>
       } @empty {
-        <p>No published businesses here yet. Explore an example below.</p>
+        <p class="empty-directory">
+          {{
+            term
+              ? 'No matches. Try another name or clear the filters.'
+              : 'No published businesses here yet. Explore a sample site below.'
+          }}
+        </p>
       }
     </div>
     @if (page() > 1 || more()) {

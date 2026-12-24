@@ -329,6 +329,8 @@ test('industry gallery offers 105 combinations on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await expect(page.locator('.industries')).toHaveCSS('display', 'grid');
+  expect(await page.locator('.industries svg').first().evaluate(e => e.clientWidth)).toBeLessThan(80);
   const store = page.locator('.sample .store');
   const options = page.locator('.sample .design-options');
   const categories = ['BAKERY','BRIDAL','RENTAL','TRAVEL','BIKE','FINANCE','OTHER'];

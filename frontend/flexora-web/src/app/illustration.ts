@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 @Component({
   selector: 'app-emblem',
-  styles: [':host{display:inline-flex} svg{width:100%;height:auto;display:block}'],
+  styles: [':host{display:inline-flex;max-width:100%}:host(.category-icon){max-width:64px} svg{width:100%;height:auto;display:block}'],
   template: ` <svg
     viewBox="0 0 160 128"
     fill="none"

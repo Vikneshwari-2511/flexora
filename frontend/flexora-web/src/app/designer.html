@@ -29,6 +29,9 @@
         <div class="swatches">
           @for (t of themes; track t.color) {
             @let c = t.color;
+            @if ($index === 0 || $index === 5) {
+              <strong class="tone-title">{{ $index === 0 ? 'Solid' : 'Pastel' }}</strong>
+            }
             <button
               type="button"
               [style.background]="c"
@@ -40,7 +43,7 @@
           }
           <input aria-label="Custom brand colour" type="color" formControlName="brandColor" />
         </div>
-        <small>Botanical · Rose silk · Terracotta · Indigo · Espresso</small>
+        <small>Choose a shade or set a custom colour.</small>
       </div>
       <label
         >Heading font<select formControlName="headingFont">

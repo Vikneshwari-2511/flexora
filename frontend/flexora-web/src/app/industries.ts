@@ -10,7 +10,7 @@ export const sectors = [
     task: 'Pickup requests',
     next: 'Check quantity, dietary needs and pickup time',
     examples: ['Pistachio cake', 'Milk bread', 'Butter cookies'],
-    designs: ['Patisserie', 'Baker’s journal', 'Counter menu'],
+    designs: ['Maavu', 'Baker’s journal', 'Counter menu'],
     service: false,
   },
   {
@@ -104,6 +104,11 @@ export const themes = [
   { name: 'Rose silk', color: '#893957', font: 'Editorial' },
   { name: 'Terracotta', color: '#ad4a20', font: 'Traditional' },
   { name: 'Indigo', color: '#3349a3', font: 'Modern' },
-  { name: 'Espresso', color: '#45332c', font: 'Traditional' },
+  { name: 'Butter', color: '#f2c14e', font: 'Traditional' },
+  { name: 'Peach', color: '#ffc9a8', font: 'Traditional' },
+  { name: 'Blush', color: '#f9c8dc', font: 'Editorial' },
+  { name: 'Mint', color: '#b7e7d1', font: 'Modern' },
+  { name: 'Lilac', color: '#d6c7fa', font: 'Editorial' },
+  { name: 'Sky', color: '#bfe1fa', font: 'Modern' },
 ];
 export const layouts = ['Classic', 'Studio', 'Market'];

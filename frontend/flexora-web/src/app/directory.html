@@ -59,7 +59,7 @@
   <div class="sample-bar">
     <div>
       <small>DESIGN GALLERY</small>
-      <h3>{{ selected().label }} · 3 designs, 5 themes each</h3>
+      <h3>{{ selected().label }} · 3 designs, 5 solids + 5 pastels each</h3>
     </div>
     <button class="btn" [attr.aria-expanded]="preview()" (click)="preview.set(!preview())">
       {{ preview() ? 'Close preview' : 'Explore designs' }}
@@ -76,6 +76,9 @@
       </div>
       <div class="design-options">
         @for (t of themes; track t.name) {
+          @if ($index === 0 || $index === 5) {
+            <strong class="tone-title">{{ $index === 0 ? 'Solid' : 'Pastel' }}</strong>
+          }
           <button
             [style.--tone]="t.color"
             [attr.aria-pressed]="palette() === $index"

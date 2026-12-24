@@ -29,7 +29,7 @@ export class Directory {
   preview = signal(false);
   selected = computed(() => sector(this.category() || 'BAKERY'));
   shape = signal(0);
-  palette = signal(0);
+  palette = signal(4);
   listing = signal<Listing[]>([]);
   busy = signal(false);
   error = signal('');
@@ -41,11 +41,11 @@ export class Directory {
     const s = this.selected(),
       t = themes[this.palette()];
     return {
-      name: s.sample,
+      name: s.code === 'BAKERY' && !this.shape() ? 'maavu' : s.sample,
       category: s.label,
       categoryCode: s.code,
       slug: 'example',
-      headline: s.line,
+      headline: s.code === 'BAKERY' && !this.shape() ? 'baked before the city wakes.' : s.line,
       brandColor: t.color,
       headingFont: t.font,
       template: layouts[this.shape()],
@@ -56,7 +56,10 @@ export class Directory {
       tamilDescription: null,
       bannerUrl: null,
       logoUrl: null,
-      description: null,
+      description:
+        s.code === 'BAKERY' && !this.shape()
+          ? 'Breads, pastries and celebration cakes, baked in small batches from 5 am, every day in Chennai.'
+          : null,
       email: null,
       phone: null,
       whatsAppNumber: null,
@@ -67,14 +70,20 @@ export class Directory {
   });
   items = computed<Item[]>(() =>
     this.selected().examples.map((name, i) => ({
-      name,
+      name:
+        this.selected().code === 'BAKERY'
+          ? ['Strawberry cake', 'Butter croissant', 'Chocolate chunk cookie'][i]
+          : name,
       id: String(i),
       kind: this.selected().service ? 'Service' : 'Product',
       isEnabled: true,
       isAvailable: true,
       description: null,
-      imageUrl: null,
-      price: null,
+      imageUrl:
+        this.selected().code === 'BAKERY'
+          ? '/maavu/' + ['p_strawcake', 'p_croissant', 'p_chunk'][i] + '.webp'
+          : null,
+      price: this.selected().code === 'BAKERY' ? [850, 140, 95][i] : null,
     })),
   );
   constructor() {

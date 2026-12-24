@@ -325,7 +325,7 @@ test('mobile account validation and password visibility', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('industry gallery offers 105 combinations on mobile', async ({ page }) => {
+test('industry gallery offers 210 combinations on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -341,9 +341,18 @@ test('industry gallery offers 105 combinations on mobile', async ({ page }) => {
     for (const [j, layout] of ['Classic','Studio','Market'].entries()) {
       await options.first().locator('button').nth(j).click();
       await expect(store).toHaveAttribute('data-layout', layout);
-      for (let k = 0; k < 5; k++) {
+      if (code === 'BAKERY' && j === 0) {
+        await expect(store.locator('.bake-logo')).toContainText('maavu');
+        await expect(store.locator('.pastry')).toHaveCount(4);
+        await expect(store.locator('.pastry').first()).toHaveJSProperty('complete',true);
+      }
+      for (let k = 0; k < 10; k++) {
         await options.last().locator('button').nth(k).click();
         await expect(store).toHaveAttribute('data-theme', String(k));
+        if (code === 'BAKERY' && j === 0) {
+          const hero = store.locator('.bake-hero');
+          await expect.poll(() => hero.evaluate(el => getComputedStyle(el, '::before').backgroundColor === getComputedStyle(el.parentElement!.querySelector('.bake-band')!).backgroundColor)).toBe(true);
+        }
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
       }
     }

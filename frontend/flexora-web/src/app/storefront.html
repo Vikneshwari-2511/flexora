@@ -3,6 +3,9 @@
 @let kind = industry();
 <div
   class="store"
+  #root
+  [class.maavu]="maavu()"
+  [class.dark-shade]="!light()"
   [attr.data-sector]="kind.code"
   [attr.data-theme]="mood()"
   [attr.lang]="ta ? 'ta' : 'en'"
@@ -15,43 +18,116 @@
     <button [attr.aria-pressed]="!ta" (click)="tamil.set(false)">English</button
     ><button lang="ta" [attr.aria-pressed]="ta" (click)="tamil.set(true)">தமிழ்</button>
   </div>
-  <div class="cover" [class.has-photo]="s.bannerUrl">
-    @if (s.bannerUrl) {
-      <img class="banner" [src]="s.bannerUrl" alt="" />
-    }
-    @if (!s.bannerUrl) {
-      <app-emblem class="hero-art" [code]="kind.code" />
-    }
-    <div class="intro">
-      @if (s.logoUrl) {
-        <img [src]="s.logoUrl" [alt]="s.name + ' logo'" />
-      }
-      <div class="eyebrow">{{ s.category }}</div>
-      <h1>{{ s.name }}</h1>
-      @if ((ta && s.tamilHeadline) || s.headline) {
-        <h2>{{ (ta && s.tamilHeadline) || s.headline }}</h2>
-      }
-      @if ((ta && s.tamilDescription) || s.description) {
-        <p class="copy">{{ (ta && s.tamilDescription) || s.description }}</p>
-      }
-      <div class="tools">
+  @if (maavu()) {
+    <header class="bake-nav">
+      <div>
+        <button type="button" (click)="browseBakery(root, '.bake-story')">Our story</button>
+        @if (items().length) {
+          <button type="button" (click)="browseBakery(root, '.products')">Menu</button>
+        }
+      </div>
+      <div class="bake-logo">
+        @if (s.logoUrl) {
+          <img [src]="s.logoUrl" alt="" />
+        }
+        {{ s.name }}<small>{{ preview() && s.name === 'maavu' ? 'bakehouse' : 'bakery' }}</small>
+      </div>
+      <div>
+        <button type="button" (click)="browseBakery(root, '.cake-orders')">Custom cakes</button>
+        <button type="button" (click)="browseBakery(root, '.contact-grid')">Visit us</button>
         @if (!preview()) {
-          <button class="btn request" (click)="start()">
+          <button type="button" class="bake-pill request" (click)="start()">
             {{ ta ? 'விவரங்கள் கேட்க' : kind.action }} →
           </button>
         }
-        @if (s.whatsAppUrl) {
-          <a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
-        }
-        @if (s.phone) {
-          <a class="plain" [href]="'tel:' + s.phone">{{ s.phone }}</a>
-        }
-        @if (s.email) {
-          <a class="plain" [href]="'mailto:' + s.email">{{ s.email }}</a>
+      </div>
+    </header>
+    <section class="bake-hero">
+      @for (p of ['croissant', 'donut', 'cupcake', 'cookies']; track p) {
+        <img alt="" class="pastry" [src]="'/maavu/cut_' + p + '.webp'" />
+      }
+      <div class="bake-copy">
+        <h1>{{ (ta && s.tamilHeadline) || s.headline || s.name }}</h1>
+        <p>{{ (ta && s.tamilDescription) || s.description }}</p>
+        <div>
+          @if (items().length) {
+            <button type="button" class="bake-pill" (click)="browseBakery(root, '.products')">
+              {{ ta ? 'பொருட்கள்' : "See today's menu" }}
+            </button>
+          }
+          <button
+            type="button"
+            class="bake-pill outline"
+            (click)="browseBakery(root, '.contact-grid')"
+          >
+            {{ ta ? 'தொடர்புக்கு' : s.workingHours.length ? 'Opening hours' : 'Get in touch' }}
+          </button>
+        </div>
+      </div>
+    </section>
+    <div class="bake-band" aria-hidden="true">
+      <div>
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <span>✦ &nbsp; {{ s.name }} &nbsp; ✦ &nbsp; {{ kind.catalogue }} &nbsp; </span>
         }
       </div>
     </div>
-  </div>
+    <section class="bake-story">
+      <img [src]="s.bannerUrl || '/maavu/ph_baguette.webp'" alt="" loading="lazy" />
+      <div>
+        <small>OUR STORY</small>
+        <h2>{{ preview() && s.name === 'maavu' ? 'flour, butter, patience.' : s.name }}</h2>
+        <p>{{ (ta && s.tamilDescription) || s.description || s.headline }}</p>
+        @if (s.whatsAppUrl) {
+          <a class="bake-pill" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
+        }
+        @if (s.phone) {
+          <a [href]="'tel:' + s.phone">{{ s.phone }}</a>
+        }
+        @if (s.email) {
+          <a [href]="'mailto:' + s.email">{{ s.email }}</a>
+        }
+      </div>
+    </section>
+  } @else {
+    <div class="cover" [class.has-photo]="s.bannerUrl">
+      @if (s.bannerUrl) {
+        <img class="banner" [src]="s.bannerUrl" alt="" />
+      }
+      @if (!s.bannerUrl) {
+        <app-emblem class="hero-art" [code]="kind.code" />
+      }
+      <div class="intro">
+        @if (s.logoUrl) {
+          <img [src]="s.logoUrl" [alt]="s.name + ' logo'" />
+        }
+        <div class="eyebrow">{{ s.category }}</div>
+        <h1>{{ s.name }}</h1>
+        @if ((ta && s.tamilHeadline) || s.headline) {
+          <h2>{{ (ta && s.tamilHeadline) || s.headline }}</h2>
+        }
+        @if ((ta && s.tamilDescription) || s.description) {
+          <p class="copy">{{ (ta && s.tamilDescription) || s.description }}</p>
+        }
+        <div class="tools">
+          @if (!preview()) {
+            <button class="btn request" (click)="start()">
+              {{ ta ? 'விவரங்கள் கேட்க' : kind.action }} →
+            </button>
+          }
+          @if (s.whatsAppUrl) {
+            <a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
+          }
+          @if (s.phone) {
+            <a class="plain" [href]="'tel:' + s.phone">{{ s.phone }}</a>
+          }
+          @if (s.email) {
+            <a class="plain" [href]="'mailto:' + s.email">{{ s.email }}</a>
+          }
+        </div>
+      </div>
+    </div>
+  }
   @if (s.galleryUrls.length) {
     <section class="photos">
       <h3>{{ ta ? 'புகைப்படங்கள்' : 'Gallery' }}</h3>
@@ -66,7 +142,7 @@
   }
   @if (items().length) {
     <section class="products">
-      <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : kind.catalogue }}</h3>
+      <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : maavu() ? "today's counter" : kind.catalogue }}</h3>
       <div class="cards">
         @for (i of items(); track i.id) {
           <article class="box">
@@ -102,6 +178,27 @@
           </article>
         }
       </div>
+    </section>
+  }
+  @if (maavu()) {
+    <section class="bake-story cake-orders">
+      <div>
+        <small>{{ ta ? 'விசாரணை' : 'SPECIAL REQUESTS' }}</small>
+        <h2>{{ ta ? 'உங்கள் கொண்டாட்டத்திற்கு' : "cakes for the days you'll remember." }}</h2>
+        <p>
+          {{
+            ta
+              ? 'தேதி மற்றும் விவரங்களைப் பகிரவும்.'
+              : 'Share your date, serving size and flavours. The bakery will confirm availability.'
+          }}
+        </p>
+        @if (!preview()) {
+          <button class="bake-pill" type="button" (click)="start()">
+            {{ ta ? 'விவரங்கள் கேட்க' : 'Ask about a cake' }} →
+          </button>
+        }
+      </div>
+      <img src="/maavu/ph_decorating.webp" alt="" loading="lazy" />
     </section>
   }
   <div class="contact-grid">

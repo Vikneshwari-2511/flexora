@@ -20,6 +20,13 @@ export class Storefront {
   tamil = signal(false);
   industry = computed(() => sector(this.site().categoryCode));
   mood = computed(() => themes.findIndex((t) => t.color === this.site().brandColor.toLowerCase()));
+  maavu = computed(() => this.industry().code === 'BAKERY' && this.site().template === 'Classic');
+  browseBakery(el: HTMLElement, selector: string) {
+    el.querySelector(selector)?.scrollIntoView({
+      block: 'start',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
   details = signal(false);
   start() {
     if (this.preview()) return;

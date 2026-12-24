@@ -1,7 +1,9 @@
 import { Component, signal, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Directory } from './directory';
+import { Helper } from './helper';
 import { Api } from './api';
-@Component({ imports: [RouterLink], templateUrl: './home.html' })
+@Component({ imports: [RouterLink, Directory, Helper], templateUrl: './home.html' })
 export class Home {
   api = inject(Api);
   target = computed(() => (this.api.email() ? '/dashboard' : '/register'));

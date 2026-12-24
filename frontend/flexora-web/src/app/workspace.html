@@ -1,4 +1,9 @@
-<div class="workspace">
+@let kind = industry();
+<div
+  class="workspace"
+  [attr.data-sector]="kind.code"
+  [style.--sector]="profile()?.content?.brandColor || '#006958'"
+>
   <aside aria-label="Business tools">
     @for (t of tabs; track t) {
       @if (business().role === 'Owner' || t === 'Subscription') {
@@ -39,11 +44,15 @@
         <p>Keep these files private. Enquiries include customer contact details.</p>
         @for (file of ['profile.json', 'catalogue.csv', 'enquiries.csv']; track file) {
           <p>
-            <button class="btn" [disabled]="busy()" (click)="download(file)">Download {{ file }}</button>
+            <button class="btn" [disabled]="busy()" (click)="download(file)">
+              Download {{ file }}
+            </button>
           </p>
         }
-        <small>Includes all saved records, even after cancellation. Images are referenced, not bundled.
-          CSV values that could be read as formulas start with an apostrophe.</small>
+        <small
+          >Includes all saved records, even after cancellation. Images are referenced, not bundled.
+          CSV values that could be read as formulas start with an apostrophe.</small
+        >
       </div>
     }
     @if (profile(); as p) {
@@ -58,25 +67,46 @@
           <div class="welcome">
             <div>
               <div class="eyebrow">{{ p.content.category }}</div>
-              <h3>{{ live() ? 'Your website is live.' : p.websiteEnabled ? 'Get ready to publish.' : 'Your website is offline.' }}</h3>
+              <h3>
+                {{
+                  live()
+                    ? 'Your website is live.'
+                    : p.websiteEnabled
+                      ? 'Get ready to publish.'
+                      : 'Your website is offline.'
+                }}
+              </h3>
               <p>
                 {{
                   live()
                     ? 'Review your site and keep your details up to date.'
-                    : p.websiteEnabled ? 'Check your business details, photos and catalogue before sharing.'
-                    : 'Your content is saved. Choose a website plan to go online.'
+                    : p.websiteEnabled
+                      ? 'Check your business details, photos and catalogue before sharing.'
+                      : 'Your content is saved. Choose a website plan to go online.'
                 }}
               </p>
               @if (live()) {
-                <a class="btn" [href]="'/site/' + business().slug" target="_blank" rel="noopener">Open live site ↗</a>
+                <a class="btn" [href]="'/site/' + business().slug" target="_blank" rel="noopener"
+                  >Open live site ↗</a
+                >
               } @else if (p.websiteEnabled) {
                 <button class="btn" (click)="go('Website')">Preview website →</button>
               } @else {
                 <button class="btn" (click)="go('Subscription')">Choose a plan →</button>
               }
             </div>
-            <img src="shop.svg" alt="" />
+            <app-emblem [code]="kind.code" />
           </div>
+          <section class="owner-flow">
+            <div>
+              <small>{{ kind.catalogue }}</small>
+              <h4>{{ kind.task }}</h4>
+              <p>{{ kind.next }}</p>
+            </div>
+            <button class="btn" (click)="openRequests()" [disabled]="busy()">
+              Review new requests →
+            </button>
+          </section>
           <div class="metrics">
             <button class="box" (click)="go('Catalogue')">
               Catalogue items<strong
@@ -151,7 +181,12 @@
             <div class="tiles">
               @for (url of p.content.galleryUrls; track url) {
                 <div>
-                  <img loading="lazy" decoding="async" [src]="url" [alt]="'Photo ' + ($index + 1)" /><button
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    [src]="url"
+                    [alt]="'Photo ' + ($index + 1)"
+                  /><button
                     class="plain"
                     [disabled]="busy()"
                     (click)="remove('/profile/media/' + p.gallery[$index], 'this photo')"
@@ -164,6 +199,15 @@
           </div>
         }
         @case ('Catalogue') {
+          <h4>{{ kind.catalogue }}</h4>
+          @if (!editing() && p.websiteEnabled && catalogue().items.length < catalogue().limit) {
+            <div class="presets">
+              <small>Start with a suggestion</small>
+              @for (name of kind.examples; track name) {
+                <button [disabled]="busy()" (click)="suggestItem(name)">+ {{ name }}</button>
+              }
+            </div>
+          }
           <div class="toolbar">
             <p>
               {{ catalogue().items.length }} of {{ catalogue().limit }} items · Includes hidden
@@ -266,7 +310,7 @@
         }
         @case ('Enquiries') {
           <div class="toolbar">
-            <p>{{ inbox().total }} {{ inbox().total === 1 ? "enquiry" : "enquiries" }}</p>
+            <p>{{ inbox().total }} {{ inbox().total === 1 ? 'enquiry' : 'enquiries' }}</p>
             <select
               aria-label="Filter enquiries"
               #filterBox
@@ -285,6 +329,12 @@
               <small>{{ timestamp(e.createdAt) }} · {{ e.itemName || 'General enquiry' }}</small>
               <h4>{{ e.name }}</h4>
               <p class="copy">{{ e.message }}</p>
+              <details class="reply">
+                <summary>Reply guide · {{ kind.task }}</summary>
+                <p>{{ kind.next }}</p>
+                <p>{{ replyText(e.name, e.itemName) }}</p>
+                <button class="plain" (click)="copyReply(e.name, e.itemName)">Copy draft</button>
+              </details>
               <div class="tools">
                 @if (e.phone) {
                   <a class="plain" [href]="'tel:' + e.phone">{{ e.phone }}</a>

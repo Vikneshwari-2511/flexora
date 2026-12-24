@@ -8,6 +8,7 @@ export interface Hours {
   closingTime: string | null;
 }
 export interface Site {
+  categoryCode?: string;
   template: string;
   brandColor: string;
   headingFont: string;

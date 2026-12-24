@@ -291,6 +291,12 @@ public sealed class BrowserTests
         Assert.Equal("Chennai Studio", preview.GetProperty("content").GetProperty("name").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
+        var directoryPath = "/api/v1/directory?search=" + slug;
+        var directory = await visitor.GetFromJsonAsync<JsonElement>(directoryPath);
+        var listing = Assert.Single(directory.GetProperty("items").EnumerateArray());
+        Assert.Equal(slug, listing.GetProperty("slug").GetString());
+        Assert.False(listing.TryGetProperty("tenantId", out _));
+        Assert.False(listing.TryGetProperty("email", out _));
         await VerifyCatalogue(owner, other, visitor, id, slug);
         var page = await visitor.GetFromJsonAsync<JsonElement>(site);
         Assert.Equal("வணக்கம்", page.GetProperty("description").GetString());
@@ -344,6 +350,8 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsJsonAsync(plans + "/cancel", cancel)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(plans + "/cancel", cancel)).StatusCode);
         var stopped = await owner.GetFromJsonAsync<JsonElement>(plans);
+        var offline = await visitor.GetFromJsonAsync<JsonElement>(directoryPath);
+        Assert.Empty(offline.GetProperty("items").EnumerateArray());
         Assert.Equal("Cancelled", stopped.GetProperty("status").GetString());
         Assert.Equal(0, stopped.GetProperty("enabled").GetArrayLength());
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);

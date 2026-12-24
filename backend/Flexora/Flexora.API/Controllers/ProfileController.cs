@@ -23,7 +23,7 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
 
     private static object PublicFields(BusinessProfile p, int limit, bool preview = false) => new
     {
-        p.Tenant.Name, p.Tenant.Slug, category = p.BusinessCategory.Name,
+        p.Tenant.Name, p.Tenant.Slug, category = p.BusinessCategory.Name, categoryCode = p.BusinessCategory.Code,
         p.Template, p.BrandColor, p.HeadingFont, p.Headline, p.TamilHeadline, p.TamilDescription,
         bannerUrl = p.BannerId is Guid image && p.Gallery.Take(limit).Contains(image)
             ? MediaUrl(p, image, preview) : null,

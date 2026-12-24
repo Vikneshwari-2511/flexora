@@ -1,12 +1,15 @@
 import { Component, inject, input, signal, computed } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Helper } from './helper';
+import { Emblem } from './illustration';
+import { sector, themes } from './industries';
 import { Api, problem } from './api';
 import { Site, Item, days, socialKeys } from './models';
 
 @Component({
   selector: 'app-storefront',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Emblem, Helper],
   templateUrl: './storefront.html',
 })
 export class Storefront {
@@ -15,6 +18,15 @@ export class Storefront {
   preview = input(false);
   api = inject(Api);
   tamil = signal(false);
+  industry = computed(() => sector(this.site().categoryCode));
+  mood = computed(() => themes.findIndex((t) => t.color === this.site().brandColor.toLowerCase()));
+  details = signal(false);
+  start() {
+    if (this.preview()) return;
+    this.details.set(true);
+    this.sent.set(false);
+    setTimeout(() => document.getElementById('request-date')?.focus());
+  }
   days = days;
   tamilDays = ['ஞாயிறு', 'திங்கள்', 'செவ்வாய்', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'];
   light = computed(() => {
@@ -39,8 +51,11 @@ export class Storefront {
     phone: '',
     email: ['', Validators.email],
     itemId: '',
-    message: ['', Validators.required],
+    message: '',
     website: '',
+    date: '',
+    detail: '',
+    extra: '',
   });
   ask(item: Item) {
     if (this.preview()) return;
@@ -52,7 +67,45 @@ export class Storefront {
     if (this.preview() || this.busy()) return;
     this.error.set('');
     this.sent.set(false);
-    const data = this.form.getRawValue();
+    const { date, detail, extra, ...data } = this.form.getRawValue();
+    if (this.details()) {
+      const kind = this.industry();
+      if (
+        date &&
+        date <
+          new Intl.DateTimeFormat('sv-SE', { timeZone: this.site().timeZone }).format(new Date())
+      ) {
+        this.error.set('Please choose today or a future date.');
+        return;
+      }
+      if (!date || !String(detail ?? '').trim() || !String(extra ?? '').trim()) {
+        this.error.set('Complete the three request fields or choose General enquiry.');
+        return;
+      }
+      if (kind.code === 'RENTAL' && detail < date) {
+        this.error.set('Return date must be on or after the rental start.');
+        return;
+      }
+      if (
+        (kind.code === 'BAKERY' && (!Number.isInteger(+detail) || +detail < 1)) ||
+        (kind.code === 'TRAVEL' && (!Number.isInteger(+extra) || +extra < 1))
+      ) {
+        this.error.set('Enter a positive whole number.');
+        return;
+      }
+      const values = [date, String(detail), String(extra)];
+      data.message = [
+        kind.task,
+        ...kind.fields.map((label, i) => label + ' · ' + values[i].trim()),
+        data.message.trim(),
+      ]
+        .filter(Boolean)
+        .join('\n');
+      if (data.message.length > 2000) {
+        this.error.set('Shorten your message to fit the request details.');
+        return;
+      }
+    }
     if (
       this.form.invalid ||
       !data.name.trim() ||
@@ -69,6 +122,7 @@ export class Storefront {
         itemId: data.itemId || null,
       });
       this.form.reset();
+      this.details.set(false);
       this.sent.set(true);
     } catch (e) {
       this.error.set(problem(e));
@@ -98,7 +152,8 @@ export class PublicSite {
   constructor() {
     const slug = encodeURIComponent(inject(ActivatedRoute).snapshot.paramMap.get('slug')!);
     const url = 'public/' + slug;
-    this.api.get<{ site: Site; items: Item[] }>(url + '?includeCatalogue=true')
+    this.api
+      .get<{ site: Site; items: Item[] }>(url + '?includeCatalogue=true')
       .then(({ site: s, items }) => {
         this.items.set(items);
         this.site.set(s);

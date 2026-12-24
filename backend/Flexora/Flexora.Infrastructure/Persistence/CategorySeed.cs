@@ -9,7 +9,8 @@ public static class CategorySeed
     {
         var existing = await db.BusinessCategories.Select(c => c.Code).ToListAsync();
         foreach (var (code, name) in new[] { ("BAKERY", "Bakery"), ("BRIDAL", "Bridal makeup"),
-            ("RENTAL", "Jewellery rental"), ("TRAVEL", "Travel"), ("OTHER", "Other") })
+            ("RENTAL", "Jewellery rental"), ("TRAVEL", "Travel"), ("BIKE", "Bike shop"),
+            ("FINANCE", "Finance"), ("OTHER", "Other") })
         {
             if (!existing.Contains(code)) db.BusinessCategories.Add(new BusinessCategory(name, code));
         }

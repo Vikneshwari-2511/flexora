@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 
+import { themes, sector } from './industries';
 import { Storefront } from './storefront';
 import { Profile, Site, Item } from './models';
 
@@ -21,7 +22,13 @@ export class Designer {
     ['Studio', 'Split photo and story'],
     ['Market', 'Catalogue first'],
   ];
-  colors = ['#006958', '#893957', '#ad4a20', '#3349a3', '#45332c'];
+  themes = themes;
+  industry = computed(() => sector(this.profile().content.categoryCode));
+  applyTheme(index: number) {
+    const theme = themes[index];
+    this.form.patchValue({ brandColor: theme.color, headingFont: theme.font });
+    this.dirty.emit(true);
+  }
   fonts = ['Modern', 'Editorial', 'Traditional'];
   form = inject(NonNullableFormBuilder).group({
     template: 'Classic',
@@ -47,7 +54,7 @@ export class Designer {
     };
   });
   ngOnInit() {
-    this.form.valueChanges.subscribe(() => this.changes.update(n => n + 1));
+    this.form.valueChanges.subscribe(() => this.changes.update((n) => n + 1));
     this.reset();
   }
   reset() {

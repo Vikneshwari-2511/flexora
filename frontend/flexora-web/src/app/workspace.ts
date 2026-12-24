@@ -9,11 +9,13 @@ import {
 
 import { Api, Business, Plan, problem } from './api';
 import { Profile, Catalogue, Item, Inbox } from './models';
+import { sector } from './industries';
+import { Emblem } from './illustration';
 import { Editor } from './editor';
 import { Designer } from './designer';
 @Component({
   selector: 'app-workspace',
-  imports: [Editor, Designer, ReactiveFormsModule, FormsModule],
+  imports: [Editor, Designer, Emblem, ReactiveFormsModule, FormsModule],
   templateUrl: './workspace.html',
 })
 export class Workspace {
@@ -38,6 +40,36 @@ export class Workspace {
     'Export data',
   ];
   tab = signal('Overview');
+  industry = computed(() => sector(this.profile()?.content.categoryCode));
+  openRequests() {
+    this.go('Enquiries', 'New');
+  }
+  suggestItem(name: string) {
+    this.edit();
+    this.item.controls.name.setValue(name);
+  }
+  replyText(name: string, item: string | null) {
+    const s = this.industry();
+    return (
+      'Hi ' +
+      name +
+      ', thank you for contacting ' +
+      this.business().name +
+      (item ? ' about ' + item : '') +
+      '. Could you confirm ' +
+      s.fields.join(', ').toLowerCase() +
+      '?'
+    );
+  }
+  async copyReply(name: string, item: string | null) {
+    this.error.set('');
+    try {
+      await navigator.clipboard.writeText(this.replyText(name, item));
+      this.notice.set('Reply copied. Review it before sending.');
+    } catch {
+      this.error.set('Copy the reply text manually.');
+    }
+  }
   profile = signal<Profile | null>(null);
   catalogue = signal<Catalogue>({ items: [], limit: 0 });
   inbox = signal<Inbox>({ items: [], total: 0, page: 1, size: 10 });
@@ -89,9 +121,10 @@ export class Workspace {
     }
   }
   async refresh() {
-    const { profile: p, catalogue: c } = await this.api.get<{ profile: Profile; catalogue: Catalogue }>(
-      this.root() + '/profile?includeCatalogue=true',
-    );
+    const { profile: p, catalogue: c } = await this.api.get<{
+      profile: Profile;
+      catalogue: Catalogue;
+    }>(this.root() + '/profile?includeCatalogue=true');
     this.profile.set(p);
     this.catalogue.set(c);
     if (p.content.name !== this.business().name) this.renamed.emit(p.content.name);
@@ -122,7 +155,7 @@ export class Workspace {
       setTimeout(() => URL.revokeObjectURL(url), 30000);
     });
   }
-  go(tab: string) {
+  go(tab: string, status = '') {
     if (this.busy()) return;
     if (tab === this.tab()) return;
     if (this.dirty() && !window.confirm('Discard unsaved design changes?')) return;
@@ -132,7 +165,7 @@ export class Workspace {
     this.error.set('');
     this.notice.set('');
     this.editing.set(null);
-    if (tab === 'Enquiries' || tab === 'Overview') void this.run(() => this.messages(1, ''));
+    if (tab === 'Enquiries' || tab === 'Overview') void this.run(() => this.messages(1, status));
   }
   save(data: object) {
     void this.run(async () => {
@@ -190,7 +223,7 @@ export class Workspace {
     }, 'Removed.');
   }
   edit(i?: Item) {
-    this.item.reset();
+    this.item.reset({ kind: this.industry().service ? 'Service' : 'Product' });
     if (i) this.item.patchValue({ ...i, description: i.description ?? '' });
     this.editing.set(i?.id ?? 'new');
   }

@@ -6,7 +6,7 @@
   (ngSubmit)="submit()"
 >
   <fieldset [disabled]="busy() || !profile().websiteEnabled">
-    <legend>Website design</legend>
+    <legend>{{ industry().label }} · Website design</legend>
     <div class="choices">
       @for (layout of layouts; track layout[0]) {
         <button
@@ -17,25 +17,30 @@
           <span class="mini" [attr.data-mode]="layout[0]" [style.--accent]="site().brandColor"
             ><i></i><i></i><i></i
           ></span>
-          <strong>{{ layout[0] }}</strong><small>{{ layout[1] }}</small>
+          <strong>{{ industry().designs[$index] }}</strong><small
+            >{{ layout[0] }} · {{ layout[1] }}</small
+          >
         </button>
       }
     </div>
     <div class="pair">
       <div>
-        <h4>Brand colour</h4>
+        <h4>Theme · {{ site().brandColor }}</h4>
         <div class="swatches">
-          @for (c of colors; track c) {
+          @for (t of themes; track t.color) {
+            @let c = t.color;
             <button
               type="button"
               [style.background]="c"
               [attr.aria-label]="'Colour ' + c"
               [attr.aria-pressed]="site().brandColor === c"
-              (click)="pick('brandColor', c)"
+              [title]="t.name"
+              (click)="applyTheme($index)"
             ></button>
           }
           <input aria-label="Custom brand colour" type="color" formControlName="brandColor" />
         </div>
+        <small>Botanical · Rose silk · Terracotta · Indigo · Espresso</small>
       </div>
       <label
         >Heading font<select formControlName="headingFont">
@@ -78,7 +83,9 @@
           (click)="pick('bannerId', id)"
         >
           <img
-            loading="lazy" decoding="async" [src]="profile().content.galleryUrls[$index]"
+            loading="lazy"
+            decoding="async"
+            [src]="profile().content.galleryUrls[$index]"
             [alt]="'Banner photo ' + ($index + 1)"
           />
         </button>

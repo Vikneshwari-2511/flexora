@@ -4,7 +4,7 @@
 
 A bakery can start with a ₹199 monthly website, add ₹49 for a larger gallery during wedding season, then return to the basic plan. The eleventh photo disappears from public view on downgrade. Upgrade again and the same photo returns without another upload.
 
-[Run the demo](#run-the-demo) · [Judge walkthrough](docs/demo.md) · [Codex evidence](codex-evidence/README.md) · [Architecture](docs/architecture/runtime.md) · [AGENTS.md](AGENTS.md)
+[Run the demo](#run-the-demo) · [Business directory and design gallery](codex-evidence/reviews/industry-experiences.md) · [Judge walkthrough](docs/demo.md) · [Codex evidence](codex-evidence/README.md) · [Architecture](docs/architecture/runtime.md) · [AGENTS.md](AGENTS.md)
 
 ![Flexora landing page with an illustrated bakery](codex-evidence/screenshots/step46-landing.png)
 

@@ -1,0 +1,667 @@
+/* Business discovery */
+.discovery {
+  padding: clamp(40px, 6vw, 86px) 0;
+  border-top: 1px solid var(--line);
+}
+.discovery h2 {
+  margin: 14px 0 32px;
+  font-size: clamp(34px, 4.4vw, 64px);
+}
+.industries,
+.business-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.industries button,
+.business-grid a {
+  border: 1px solid var(--line);
+  background: #fffef9;
+  border-radius: 22px;
+  padding: 16px 8px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.industries button:nth-child(1) {
+  --tone: #994b23;
+}
+.industries button:nth-child(2) {
+  --tone: #963459;
+}
+.industries button:nth-child(3) {
+  --tone: #956119;
+}
+.industries button:nth-child(4) {
+  --tone: #11657b;
+}
+.industries button:nth-child(5) {
+  --tone: #444680;
+}
+.industries button:nth-child(6) {
+  --tone: #18644e;
+}
+.industries app-emblem {
+  color: var(--tone, var(--teal));
+  width: 84px;
+  max-width: 100%;
+}
+.industries button[aria-pressed='true'] {
+  outline: 2px solid var(--tone, var(--teal));
+  background: color-mix(in srgb, var(--tone, var(--teal)) 8%, white);
+}
+.browse,
+.browse form,
+.sample-bar,
+.design-options,
+.presets,
+.owner-flow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.browse,
+.sample-bar,
+.owner-flow {
+  justify-content: space-between;
+  margin: 26px 0 18px;
+}
+.browse form {
+  max-width: 100%;
+  gap: 6px;
+}
+.browse input:not([type='checkbox']) {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.browse .btn,
+.sample-bar .btn,
+.owner-flow .btn {
+  padding: 13px 20px;
+  margin: 0;
+}
+.business-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+}
+.business-grid a {
+  position: relative;
+  padding: 26px;
+  align-items: flex-start;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  background: linear-gradient(118deg, #fff 32%, color-mix(in srgb, var(--accent) 12%, white));
+}
+.business-grid a small,
+.sample-bar small,
+.owner-flow small {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 750;
+}
+.business-grid a app-emblem {
+  position: absolute;
+  right: 14px;
+  top: 8px;
+  width: 64px;
+  color: color-mix(in srgb, var(--accent) 75%, #08231e);
+}
+.business-grid a h3 {
+  margin: 22px 0 0;
+  font-size: 25px;
+}
+.business-grid a p {
+  font-size: 15px;
+  font-weight: 400;
+}
+.business-grid a span {
+  margin-top: auto;
+  color: var(--teal);
+}
+.sample-bar {
+  background: #143e36;
+  color: white;
+  padding: 26px;
+  border-radius: 22px;
+}
+.sample-bar small {
+  color: #b5dfc7;
+}
+.sample-bar h3 {
+  font-size: clamp(18px, 2.4vw, 28px);
+  margin-top: 6px;
+}
+.sample-bar .btn {
+  background: #fff4d6;
+  color: #133c33;
+}
+.design-options,
+.presets {
+  margin-bottom: 16px;
+  gap: 8px;
+}
+.design-options button,
+.presets button,
+.flow-toggle,
+.quick button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #bccdc4;
+  border-radius: 24px;
+  padding: 10px 16px;
+  font-size: 14px;
+  background: white;
+  color: #183a36;
+}
+.design-options button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+  background: #f1f6ed;
+}
+.design-options i {
+  background: var(--tone);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.owner-flow {
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.owner-flow h4 {
+  margin: 4px 0;
+}
+.workspace .welcome app-emblem {
+  width: clamp(105px, 16vw, 190px);
+  margin: auto;
+  color: color-mix(in srgb, var(--sector) 75%, #16392f);
+}
+.workspace .welcome {
+  background: linear-gradient(120deg, #fff, color-mix(in srgb, var(--sector) 13%, white));
+}
+.workspace .reply {
+  padding: 12px 0;
+}
+.workspace .reply summary {
+  font-size: 14px;
+}
+.workspace .reply button {
+  margin-top: 12px;
+}
+.workspace .copy {
+  white-space: pre-line;
+}
+.presets {
+  margin-top: 16px;
+}
+
+/* Template structure and material */
+.store {
+  --curve: 22px;
+  --wash-site: color-mix(in srgb, var(--accent) 8%, white);
+  --deep: color-mix(in srgb, var(--accent) 70%, #12241e);
+}
+.store[data-theme='1'] {
+  --curve: 38px;
+  --wash-site: #fff0f3;
+}
+.store[data-theme='2'] {
+  --curve: 3px;
+  --wash-site: #fff0de;
+}
+.store[data-theme='3'] {
+  --curve: 14px;
+  --wash-site: #eef2ff;
+}
+.store[data-theme='4'] {
+  --curve: 6px;
+  --wash-site: #f2ebe1;
+}
+.store .cover,
+.store .box,
+.store .tiles img {
+  border-radius: var(--curve);
+}
+.store .hero-art {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--deep);
+  width: 100%;
+}
+.store .hero-art svg {
+  width: min(64%, 260px);
+}
+.store .cover {
+  position: relative;
+  background: var(--wash-site);
+}
+.store .request-fields {
+  min-width: 0;
+  border: 1px solid #b9ccc1;
+  padding: 12px;
+  border-radius: 14px;
+  margin: 16px 0;
+}
+.store .request-fields input {
+  min-width: 0;
+}
+.store .flow-toggle {
+  margin-top: 12px;
+  border-color: var(--deep);
+  color: var(--deep);
+}
+.store[data-layout='Classic'] .hero-art {
+  padding-top: 30px;
+}
+.store[data-layout='Classic'] .hero-art svg {
+  width: 140px;
+}
+.store[data-layout='Classic'] .hero-art + .intro {
+  padding-top: 14px;
+}
+.store[data-layout='Studio'] .hero-art {
+  background: var(--deep);
+  color: var(--wash-site);
+  min-height: 230px;
+}
+.store[data-layout='Studio'] .cards article {
+  border: 0;
+  border-top: 2px solid var(--deep);
+  box-shadow: 0 10px 28px #17342c0a;
+}
+.store[data-layout='Market'] .hero-art {
+  color: inherit;
+  margin-top: 18px;
+}
+.store[data-layout='Market'] .hero-art svg {
+  width: 104px;
+}
+.store[data-layout='Market'] .intro {
+  padding: 26px;
+}
+.store[data-layout='Market'] .intro h1 {
+  font-size: clamp(28px, 5cqw, 56px);
+}
+.store[data-layout='Market'] .cards article {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 18px;
+}
+.store[data-layout='Market'] .cards article img {
+  grid-row: 1/6;
+  width: clamp(70px, 16cqw, 140px);
+  margin: 0;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+.store[data-layout='Market'] .cards article > :not(img) {
+  grid-column: 2;
+}
+.store[data-theme='1'] .box {
+  border: 1px solid #ebced9;
+  box-shadow: 0 12px 30px #892e5510;
+}
+.store[data-theme='2'] .products article {
+  border-bottom: 3px double var(--accent);
+}
+.store[data-theme='3'] .cover {
+  background-image: radial-gradient(#657cca26 1px, transparent 1px);
+  background-size: 15px 15px;
+}
+.store[data-theme='4'] .box {
+  box-shadow: 4px 4px var(--deep);
+  border: 1px solid var(--deep);
+}
+.store[data-sector='BAKERY'] .cover {
+  border-bottom: 10px solid transparent;
+  border-image: repeating-linear-gradient(90deg, var(--deep) 0 22px, #f1cc90 22px 44px) 10;
+}
+.store[data-sector='BAKERY'] .products h3:after {
+  content: '';
+  display: block;
+  margin-top: 12px;
+  border-bottom: 2px dotted var(--deep);
+}
+.store[data-sector='BRIDAL'] .cover,
+.store[data-sector='RENTAL'] .cover {
+  outline: 1px solid #b39061;
+  outline-offset: -9px;
+}
+.store[data-sector='BRIDAL'] .intro h1 {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+}
+.store[data-sector='BRIDAL'] .tiles img {
+  aspect-ratio: 3/4;
+  border-radius: 50% 50% 10px 10px;
+}
+.store[data-sector='RENTAL'] .products article {
+  text-align: center;
+  border: 1px solid #b39061;
+}
+.store[data-sector='RENTAL'] .products .tools {
+  justify-content: center;
+}
+.store[data-sector='RENTAL'] .products h3 {
+  text-align: center;
+  letter-spacing: 0.04em;
+  font-family: Georgia, serif;
+}
+.store[data-sector='TRAVEL'] .cover .banner {
+  height: clamp(240px, 43cqw, 490px);
+}
+.store[data-sector='TRAVEL'] .products article {
+  border-top: 2px dashed var(--deep);
+  border-radius: 0 0 var(--curve) var(--curve);
+}
+.store[data-sector='BIKE'] .cover h1,
+.store[data-sector='BIKE'] .products h3 {
+  font-weight: 900;
+  text-transform: uppercase;
+  transform: skew(-5deg);
+}
+.store[data-sector='BIKE'] .cover {
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 0 100%);
+}
+.store[data-sector='BIKE'] .products article {
+  border-radius: 0;
+  border-left: 6px solid var(--deep);
+}
+.store[data-sector='FINANCE'] .products article {
+  border-radius: 0;
+  border-top: 3px solid var(--deep);
+}
+.store[data-sector='FINANCE'] .intro {
+  border-left: 7px solid var(--deep);
+}
+@container (min-width:620px) {
+  .store[data-layout='Studio'] .cover {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+  }
+  .store[data-layout='Studio'] .intro h1 {
+    font-size: 5.5cqw;
+  }
+  .store[data-layout='Studio']:is(
+      [data-sector='BRIDAL'],
+      [data-sector='TRAVEL'],
+      [data-sector='FINANCE']
+    )
+    .cover {
+    grid-template-columns: 58% 42%;
+  }
+  .store[data-layout='Studio']:is(
+      [data-sector='BRIDAL'],
+      [data-sector='TRAVEL'],
+      [data-sector='FINANCE']
+    )
+    .cover
+    > :first-child {
+    order: 1;
+  }
+  .store[data-layout='Market'] .cover {
+    display: grid;
+    grid-template-columns: 22% 78%;
+    align-items: center;
+  }
+  .store[data-layout='Market'] .hero-art {
+    margin: 0;
+  }
+  .store[data-layout='Market'] .cover .banner {
+    height: 100%;
+    max-height: 290px;
+  }
+  .store[data-sector='BRIDAL'][data-layout='Classic'] .tiles,
+  .store[data-sector='RENTAL'][data-layout='Studio'] .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .store[data-sector='TRAVEL'][data-layout='Classic'] .products article:first-child {
+    grid-column: span 2;
+  }
+  .store[data-sector='FINANCE'][data-layout='Classic'] .contact-grid {
+    order: 0;
+  }
+}
+
+/* In-page help */
+.helper {
+  position: fixed;
+  z-index: 60;
+  bottom: 18px;
+  right: 18px;
+  max-width: calc(100vw - 36px);
+  color: #123d34;
+}
+.chat-launch,
+.bot-head,
+.helper form {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.chat-launch,
+.helper form button {
+  padding: 12px 17px;
+  border-radius: 28px;
+  background: #103e36;
+  color: white;
+  font-weight: 650;
+}
+.chat-launch,
+.helper section {
+  box-shadow: 0 12px 44px #00191230;
+}
+.helper section {
+  width: 355px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 42px);
+  border-radius: 22px;
+  background: #fffef9;
+  overflow: auto;
+  border: 1px solid var(--line);
+}
+.bot-head {
+  background: #103e36;
+  color: white;
+  padding: 14px 18px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.bot-head button {
+  font-size: 26px;
+  width: 32px;
+}
+.transcript {
+  overflow: auto;
+  padding: 12px 16px;
+  min-height: 80px;
+  max-height: 300px;
+}
+.transcript p {
+  font-size: 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #edf4e8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  margin: 6px 16px 6px 0;
+}
+.transcript .question {
+  background: #173f39;
+  color: white;
+  margin: 6px 0 6px 16px;
+}
+.quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 4px 14px;
+}
+.quick button {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.helper form {
+  padding: 12px;
+}
+.helper form input:not([type='checkbox']) {
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+@media (max-width: 990px) {
+  .industries {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .industries {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .industries button {
+    flex-direction: row;
+    padding: 12px 6px;
+    font-size: 13px;
+    border-radius: 14px;
+    gap: 4px;
+    text-align: left;
+  }
+  .industries app-emblem {
+    width: 40px;
+    flex-shrink: 0;
+  }
+  .sample-bar {
+    padding: 18px;
+  }
+  .helper {
+    right: 12px;
+    bottom: 12px;
+  }
+  .store .cover .tools button {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .owner-flow {
+    padding: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise-in {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  @keyframes float-up {
+    50% {
+      transform: translateY(-7px);
+    }
+  }
+  @keyframes draw-mark {
+    from {
+      stroke-dashoffset: 480;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .hero > div,
+  .desk > section,
+  .desk > .box,
+  .desk > .welcome,
+  .desk > .metrics,
+  .sample,
+  .business-grid a,
+  .helper section,
+  .transcript p,
+  .store .intro,
+  .store .products,
+  .store .request-fields,
+  .stats article {
+    animation: rise-in 0.38s ease-out both;
+  }
+  .hero > .shop {
+    animation: float-up 3s ease-in-out 1;
+  }
+  .hero-art svg path {
+    stroke-dasharray: 480;
+    animation: draw-mark 1.35s ease-out both;
+  }
+  .industries button,
+  .business-grid a,
+  .workspace aside button,
+  .btn,
+  .store article,
+  .metrics button,
+  .tiles img {
+    transition:
+      transform 0.22s ease,
+      box-shadow 0.22s ease,
+      background-color 0.22s ease;
+  }
+  .industries button:hover,
+  .business-grid a:hover,
+  .metrics button:hover,
+  .store article:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px #14312914;
+  }
+  .btn:hover,
+  .workspace aside button:hover {
+    transform: translateY(-2px);
+  }
+  .tiles img:hover {
+    transform: scale(1.025);
+  }
+}
+@keyframes riseBake {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.85);
+  }
+}
+@keyframes rollIn {
+  from {
+    opacity: 0;
+    transform: translateX(-24px) rotate(-5deg);
+  }
+}
+@keyframes unveil {
+  from {
+    clip-path: inset(0 50%);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store[data-sector='BAKERY'] .hero-art svg {
+    animation: riseBake 0.7s ease-out;
+  }
+  .store:is([data-sector='BIKE'], [data-sector='TRAVEL']) .hero-art svg {
+    animation: rollIn 0.7s ease-out;
+  }
+  .store:is([data-sector='BRIDAL'], [data-sector='RENTAL']) .hero-art svg {
+    animation: unveil 0.85s ease-out;
+  }
+}

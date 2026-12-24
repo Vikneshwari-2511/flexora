@@ -173,6 +173,10 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await expect(visitor.locator('.store')).toHaveAttribute('data-layout', 'Studio');
   await expect(visitor.locator('.store')).toHaveAttribute('data-font', 'Traditional');
   await expect(visitor.locator('img.banner')).toBeVisible();
+  await visitor.getByLabel('Open chat').click();
+  await visitor.locator('.quick button').first().click();
+  await expect(visitor.getByRole('log')).toContainText('Banana bread');
+  await visitor.getByLabel('Close chat').click();
   await measure(visitor, ['public/' + slug, 'public/' + slug + '/catalogue']);
   await measure(visitor, ['public/' + slug + '?includeCatalogue=true']);
   await visitor.getByRole('button', { name: 'தமிழ்' }).click();
@@ -243,6 +247,17 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
       fullPage: true,
     });
   await button('Website').click();
+  await visitor.locator('.request').click();
+  await visitor.getByLabel('Pickup date').fill('2032-01-02');
+  await visitor.getByLabel('Quantity').fill('3');
+  await visitor.getByLabel('Flavour or dietary needs').fill('Vanilla');
+  await visitor.getByLabel('Your name').fill('Pickup visitor');
+  await visitor.getByLabel('Phone').fill('9000000001');
+  await visitor.getByRole('button', { name: 'Send enquiry →' }).click();
+  await expect(visitor.getByText(/Enquiry sent/)).toBeVisible();
+  await button('Enquiries').click();
+  await expect(page.getByText(/Quantity · 3/)).toBeVisible();
+  await button('Website').click();
   await button('Unpublish').click();
   await expect(button('Publish website')).toBeVisible();
   await visitor.reload();
@@ -308,4 +323,34 @@ test('mobile account validation and password visibility', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('heading', { name: 'Log in to Flexora' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test('industry gallery offers 105 combinations on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const store = page.locator('.sample .store');
+  const options = page.locator('.sample .design-options');
+  const categories = ['BAKERY','BRIDAL','RENTAL','TRAVEL','BIKE','FINANCE','OTHER'];
+  for (const [i, code] of categories.entries()) {
+    await page.locator('.industries button').nth(i).click();
+    await page.locator('.sample-bar button').click();
+    await expect(store).toHaveAttribute('data-sector', code);
+    for (const [j, layout] of ['Classic','Studio','Market'].entries()) {
+      await options.first().locator('button').nth(j).click();
+      await expect(store).toHaveAttribute('data-layout', layout);
+      for (let k = 0; k < 5; k++) {
+        await options.last().locator('button').nth(k).click();
+        await expect(store).toHaveAttribute('data-theme', String(k));
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator('.industries button').first().click();
+  await page.locator('.sample-bar button').click();
+  await options.first().locator('button').nth(1).click();
+  await options.last().locator('button').nth(2).click();
+  if (process.env.FLEXORA_SHOTS)
+    await page.locator('.sample').screenshot({ path: process.env.FLEXORA_SHOTS + '/gallery.png' });
 });

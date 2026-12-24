@@ -1,0 +1,81 @@
+<section class="wrap discovery" id="businesses">
+  <div class="eyebrow"><i></i> Business directory</div>
+  <h2>Discover <em>local businesses.</em></h2>
+  <div class="industries">
+    @for (s of sectors; track s.code) {
+      <button [attr.aria-pressed]="category() === s.code" (click)="choose(s.code)">
+        <app-emblem [code]="s.code" />{{ s.label }}
+      </button>
+    }
+  </div>
+  <div class="browse">
+    <button class="textlink" (click)="choose('')">All businesses</button>
+    <form (submit)="$event.preventDefault(); load()">
+      <input
+        aria-label="Find a business"
+        placeholder="Search by name"
+        maxlength="100"
+        [value]="term"
+        (input)="term = $any($event.target).value"
+      />
+      <button class="btn">Search</button>
+    </form>
+  </div>
+  @if (busy()) {
+    <progress aria-label="Finding businesses"></progress>
+  } @else if (error()) {
+    <p role="alert">{{ error() }} <button (click)="load()">Try again</button></p>
+  } @else {
+    <div class="business-grid">
+      @for (b of listing(); track b.slug) {
+        <a [routerLink]="['/site', b.slug]" [style.--accent]="b.brandColor">
+          <app-emblem [code]="b.code" /><small>{{ b.category }}</small>
+          <h3>{{ b.name }}</h3>
+          <p>{{ b.headline }}</p>
+          <span>Visit website ↗</span>
+        </a>
+      } @empty {
+        <p>No published businesses here yet. Explore an example below.</p>
+      }
+    </div>
+    @if (page() > 1 || more()) {
+      <div class="tools">
+        <button [disabled]="page() === 1" (click)="load(page() - 1)">Previous</button> Page
+        {{ page() }} <button [disabled]="!more()" (click)="load(page() + 1)">Next</button>
+      </div>
+    }
+  }
+  <div class="sample-bar">
+    <div>
+      <small>DESIGN GALLERY</small>
+      <h3>{{ selected().label }} · 3 designs, 5 themes each</h3>
+    </div>
+    <button class="btn" [attr.aria-expanded]="preview()" (click)="preview.set(!preview())">
+      {{ preview() ? 'Close preview' : 'Explore designs' }}
+    </button>
+  </div>
+  @if (preview()) {
+    <div class="sample">
+      <div class="design-options">
+        @for (d of selected().designs; track d) {
+          <button (click)="shape.set($index)" [attr.aria-pressed]="shape() === $index">
+            {{ d }}
+          </button>
+        }
+      </div>
+      <div class="design-options">
+        @for (t of themes; track t.name) {
+          <button
+            [style.--tone]="t.color"
+            [attr.aria-pressed]="palette() === $index"
+            (click)="palette.set($index)"
+          >
+            <i></i>{{ t.name }}
+          </button>
+        }
+      </div>
+      <small>Example only · This business is fictional.</small>
+      <app-storefront [preview]="true" [site]="sample()" [items]="items()" />
+    </div>
+  }
+</section>

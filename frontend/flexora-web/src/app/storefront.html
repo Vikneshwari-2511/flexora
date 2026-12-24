@@ -1,7 +1,10 @@
 @let s = site();
 @let ta = tamil();
+@let kind = industry();
 <div
   class="store"
+  [attr.data-sector]="kind.code"
+  [attr.data-theme]="mood()"
   [attr.lang]="ta ? 'ta' : 'en'"
   [attr.data-layout]="s.template"
   [attr.data-font]="s.headingFont"
@@ -16,6 +19,9 @@
     @if (s.bannerUrl) {
       <img class="banner" [src]="s.bannerUrl" alt="" />
     }
+    @if (!s.bannerUrl) {
+      <app-emblem class="hero-art" [code]="kind.code" />
+    }
     <div class="intro">
       @if (s.logoUrl) {
         <img [src]="s.logoUrl" [alt]="s.name + ' logo'" />
@@ -29,6 +35,11 @@
         <p class="copy">{{ (ta && s.tamilDescription) || s.description }}</p>
       }
       <div class="tools">
+        @if (!preview()) {
+          <button class="btn request" (click)="start()">
+            {{ ta ? 'விவரங்கள் கேட்க' : kind.action }} →
+          </button>
+        }
         @if (s.whatsAppUrl) {
           <a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
         }
@@ -55,7 +66,7 @@
   }
   @if (items().length) {
     <section class="products">
-      <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : 'Products & services' }}</h3>
+      <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : kind.catalogue }}</h3>
       <div class="cards">
         @for (i of items(); track i.id) {
           <article class="box">
@@ -123,6 +134,50 @@
     } @else {
       <form class="box" [formGroup]="form" (ngSubmit)="send()">
         <h4>{{ ta ? 'விசாரணை அனுப்பவும்' : 'Send an enquiry' }}</h4>
+        <button
+          type="button"
+          class="flow-toggle"
+          (click)="details.set(!details())"
+          [attr.aria-expanded]="details()"
+        >
+          {{ details() ? 'General enquiry' : kind.action }} {{ details() ? '−' : '+' }}
+        </button>
+        @if (details()) {
+          <fieldset class="request-fields">
+            <legend>{{ kind.action }}</legend>
+            <label
+              >{{ kind.fields[0] }}<input id="request-date" type="date" formControlName="date"
+            /></label>
+            <label
+              >{{ kind.fields[1]
+              }}<input
+                [type]="
+                  kind.code === 'RENTAL'
+                    ? 'date'
+                    : kind.code === 'BAKERY'
+                      ? 'number'
+                      : kind.code === 'FINANCE'
+                        ? 'time'
+                        : 'text'
+                "
+                formControlName="detail"
+                min="1"
+                maxlength="100"
+            /></label>
+            <label
+              >{{ kind.fields[2]
+              }}<input
+                [type]="kind.code === 'TRAVEL' ? 'number' : 'text'"
+                formControlName="extra"
+                min="1"
+                maxlength="180"
+            /></label>
+            <small>Request only. The owner will confirm availability.</small>
+          </fieldset>
+        }
+        @if (kind.code === 'FINANCE') {
+          <p>Do not send banking details, OTPs or documents.</p>
+        }
         <label
           >{{ ta ? 'உங்கள் பெயர்' : 'Your name'
           }}<input id="visitor-name" formControlName="name" maxlength="100" autocomplete="name"
@@ -151,7 +206,7 @@
           </select></label
         >
         <label
-          >{{ ta ? 'செய்தி' : 'Message'
+          >{{ ta ? 'செய்தி' : details() ? 'Message (optional)' : 'Message'
           }}<textarea formControlName="message" maxlength="2000" rows="3"></textarea>
         </label>
         <input hidden type="hidden" autocomplete="off" formControlName="website" />
@@ -166,3 +221,6 @@
     }
   </div>
 </div>
+@if (!preview()) {
+  <app-helper [site]="s" [items]="items()" />
+}

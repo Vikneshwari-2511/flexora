@@ -141,3 +141,12 @@ using automated unit tests.
 
 Database-level tenant isolation and API authorization
 remain subject to integration testing.
+## Subsequent milestones
+
+This retrospective supplements the Day 01 notes. See the [stage map](lifecycle/README.md) for commits.
+
+- [Persistence](reviews/postgres-integration.md) and [pricing](reviews/subscription-pricing.md) connected the domain to the API.
+- [Website design](reviews/website-design.md) and [owner onboarding](reviews/browser-onboarding.md) brought the product into Chrome.
+- [Two-owner verification](reviews/step44c-isolation.md) covered the database isolation and HTTP authorization work pending in the early notes.
+- [Cancellation](reviews/step44b-subscriptions.md) and [exports](reviews/step45-export.md) tested how a business can leave.
+- [API review](reviews/step47-api-security.md), [measurements](reviews/step48-performance.md), [CI](reviews/step49-ci.md) and [packaging](reviews/step50-windows-demo.md) prepared the local release.

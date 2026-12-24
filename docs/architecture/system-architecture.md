@@ -230,7 +230,7 @@ measured performance and operational needs.
 
 ## 15. Architecture Status
 
-Proposed architecture for MVP implementation.
+This is the original proposal. See the [runtime diagrams](runtime.md) for the implemented demo and the actual ports and access checks.
 
 Decisions may be revised based on development findings,
 customer research and performance measurements.

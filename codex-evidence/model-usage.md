@@ -25,6 +25,13 @@ to task complexity, risk and expected value.
 
 | Task ID | Date | Task | Model | Effort | Justification | Outcome |
 |---|---|---|---|---|---|---|
+| D01-001 | 2026-12-21 | Foundation session, model selector | GPT-6.3 Astra | Light | Selection rationale was not recorded | [Visible setting](screenshots/D01-001-model-selection.png) |
+
+### Evidence limits
+
+The screenshot records a UI selection at one point during setup. It cannot establish settings for every response. The strategy table is planning guidance. Later task-level model names, effort levels and switching decisions are unverified. Commit messages and test results do not establish model usage.
+
+For future sessions, capture the actual setting, the task-specific reason and the outcome together. Use the [task template](task-template.md) and redact personal details before publishing.
 
 ## Evaluation Guidelines
 

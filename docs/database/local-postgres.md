@@ -3,7 +3,7 @@
 Use a dedicated PostgreSQL 17 database named flexora_test on 127.0.0.1.
 Its owner needs permission to install btree_gist for non-overlapping price intervals.
 Keep passwords outside source control. Run from the repository root in PowerShell.
-Use the actual local test port and password when prompted.
+Use port 55433 for the integration suite. The commands save the test connection to API user secrets. Use a dedicated local checkout and review the target first.
 
 ```powershell
 $api = 'backend/Flexora/Flexora.API'
@@ -15,15 +15,20 @@ $env:ASPNETCORE_ENVIRONMENT = 'Development'
 # Use dotnet-ef 10.0.16. Review the target before applying the initial migration.
 $env:ConnectionStrings__Flexora = $env:FLEXORA_TEST_CONNECTION
 dotnet ef database update --project $infra --startup-project $api
-dotnet test backend/Flexora/Flexora.slnx
+if ($LASTEXITCODE) { throw "Migration failed" }
+dotnet run --project $api --no-launch-profile -- --seed-features
+if ($LASTEXITCODE) { throw "Feature seeding failed" }
+dotnet run --project $api --no-launch-profile -- --seed-categories
+if ($LASTEXITCODE) { throw "Category seeding failed" }
+dotnet test backend/Flexora/Flexora.slnx -c Release
 Remove-Item Env:FLEXORA_TEST_CONNECTION, Env:ConnectionStrings__Flexora
 ```
 
-The API does not apply migrations automatically. Development GET /health/db
+Only the packaged LocalDemo environment migrates automatically. Development GET /health/db
 queries the category table. A successful request returns HTTP 200.
 The integration test skips without FLEXORA_TEST_CONNECTION. It uses a transaction
 and rolls back fixtures. It substitutes a tenant in the test host only.
-Real requests have no tenant until a verified membership resolver is implemented.
+Owner requests bind a tenant after membership verification. BrowserTests creates separate test owners and removes its database fixtures in cleanup.
 
 The optional address is an EF complex property. The address_present column
 distinguishes a missing address from an address with only nullable fields.

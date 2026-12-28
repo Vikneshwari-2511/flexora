@@ -1,6 +1,6 @@
 import { Component, inject, input, signal, computed } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormGroupDirective, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Helper } from '../../shared/helper';
 import { Emblem } from '../../shared/illustration';
 import { sector, themes } from '../../core/services/industries';
@@ -143,7 +143,7 @@ export class Storefront {
     this.sent.set(false);
     document.getElementById('visitor-name')?.focus();
   }
-  async send() {
+  async send(directive: FormGroupDirective) {
     if (this.preview() || this.busy()) return;
     this.error.set('');
     this.sent.set(false);
@@ -205,7 +205,7 @@ export class Storefront {
         message:this.slot()?'Appointment '+this.slots().find(x=>x.id===this.slot())?.due+' · '+data.message:data.message,
       });
       if(result?.ticket){this.ticket.set(result.ticket);this.progress.set('Requested');try{sessionStorage.setItem(this.key(),result.ticket)}catch{}}
-      this.booked.set(this.slot());this.slot.set('');this.form.reset();
+      this.booked.set(this.slot());this.slot.set('');directive.resetForm();
       this.details.set(false);
       this.sent.set(true);
     } catch (e) {

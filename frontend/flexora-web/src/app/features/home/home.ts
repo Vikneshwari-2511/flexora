@@ -24,7 +24,7 @@ export class Home {
       name: 'Dashboard',
       price: 397,
       options: [0, 2],
-      copy: 'Everything in Payments plus activity filters, business metrics and payment summaries.',
+      copy: 'Everything in Payments plus activity filters, business metrics and payment summaries. Bridal Package C includes booking at ₹546/month.',
     },
   ];
   groups = [

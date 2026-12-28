@@ -113,9 +113,9 @@ export class Studio {
     this.plan.set(plan);
     this.selected.set(plan.items?.length ? plan.items.map((i) => i.code).filter(c=>c!=='EXTENDED_GALLERY') : ['WEBSITE']);
   }
-  package(level:number){
+  package(level:number, category:string){
  this.quote.set(null);this.notice.set('');
- this.selected.set(['WEBSITE',...(level>=2?['ONLINE_PAYMENT']:[]),...(level>=3?['ADVANCED_ADMIN']:[])]);
+ this.selected.set(['WEBSITE',...(level>=2?['ONLINE_PAYMENT']:[]),...(level>=3?['ADVANCED_ADMIN']:[]),...(level===3 && category==='BRIDAL'?['APPOINTMENT_BOOKING']:[])]);
  }
  toggle(code: string) {
     this.quote.set(null);

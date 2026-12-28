@@ -464,9 +464,13 @@
   }
   <div class="contact-grid">
     <div>
-      <h3>{{ ta ? 'தொடர்புக்கு' : 'Get in touch' }}</h3>
+      @if(kind.code==='BRIDAL'){
+        <small>APPOINTMENTS</small>
+        <h3>Plan your bridal look</h3>
+        <p>Share your venue, ceremony and ready-by time. Your artist will confirm the booking after reviewing your request.</p>
+      } @else {<h3>{{ ta ? 'தொடர்புக்கு' : 'Get in touch' }}</h3>}
       <p>{{ address() }}</p>
-      @if (sweet() || counter() || s.assignment) {
+      @if (sweet() || counter() || s.assignment || kind.code==='BRIDAL') {
         <div class="sweet-links">
           @if (s.phone) {
             <a [href]="'tel:' + s.phone">{{ s.phone }}</a>
@@ -501,14 +505,14 @@
     @if (preview()) {
       <p class="box">Visitors can send enquiries here once the website is live.</p>
     } @else {
-      <form class="box" [formGroup]="form" (ngSubmit)="send()">
+      <form class="box" #enquiry="ngForm" [formGroup]="form" (ngSubmit)="send(enquiry)">
 @if(slots().length && !booked()){
 <label>{{kind.code==='BRIDAL'?'Request a bridal slot':'Book an appointment'}} · your local time<select [value]="slot()" (change)="chooseSlot($any($event.target).value)">
 <option value="">General enquiry only</option>
 @for(t of slots();track t.id){<option [value]="t.id">{{datetime(t.due)}}</option>}</select></label>}
 @if(['DOCTOR','THERAPY','PHYSIO'].includes(kind.code)){<p>Scheduling only. Do not include medical details.</p>}
 @if(booked()){<p role="status">{{kind.code==='BRIDAL'?'Check the booking status above for updates.':'Appointment booked.'}}</p>}
-        <h4>{{ ta ? 'விசாரணை அனுப்பவும்' : 'Send an enquiry' }}</h4>
+        <h4>{{ ta ? 'விசாரணை அனுப்பவும்' : slot() && kind.code==='BRIDAL' ? 'Your wedding details' : 'Send an enquiry' }}</h4>
         <button
           type="button"
           class="flow-toggle" [hidden]="!!slot()"

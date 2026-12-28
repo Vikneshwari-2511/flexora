@@ -1,0 +1,276 @@
+/* Bridal studio — shared editorial typography, scoped to the artist and her site. */
+.store[data-sector='BRIDAL'],
+.workspace[data-sector='BRIDAL'],
+.studio:has(.workspace[data-sector='BRIDAL']) {
+  --wine: #622439;
+  --rose: #f8ede9;
+  --edge: #e7d5cc;
+  --ink: #401f2b;
+  --display: Georgia, serif;
+  color: var(--ink);
+}
+.store[data-sector='BRIDAL']:not([data-private]) {
+  .bridal-stage {
+    background:
+      radial-gradient(ellipse at 85% 18%, #f6d7bd, transparent 56%),
+      linear-gradient(115deg, #fffaf4, #f9e4dd);
+    padding: 6%;
+    border: 1px solid var(--edge);
+    border-radius: 8px 8px 0 0;
+  }
+  .bridal-text h1 {
+    font: normal clamp(2.7rem, 5.7vw, 5.8rem)/1 var(--display);
+    letter-spacing: -0.055em;
+  }
+  .bridal-text p,
+  .contact-grid p {
+    max-width: 43ch;
+    line-height: 1.7;
+    color: #644752;
+  }
+  .bridal-art {
+    box-shadow: 0 22px 45px #62243924;
+  }
+  .bridal-path {
+    margin: 0;
+    border-radius: 0 0 8px 8px;
+    padding: 22px 5%;
+    justify-content: space-between;
+  }
+  .public-tools {
+    padding: 20px 0;
+  }
+  h3,
+  .contact-grid h3 {
+    font: normal clamp(1.9rem, 3vw, 3rem)/1.1 var(--display);
+    letter-spacing: -0.035em;
+    color: var(--wine);
+    margin: 12px 0 22px;
+  }
+  .products .cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+  .products article {
+    background: linear-gradient(110deg, #fff, #fff3eb);
+    border: 1px solid var(--edge);
+    border-left: 4px solid #b88660;
+    padding: clamp(20px, 3vw, 36px);
+  }
+  .products h4,
+  form h4 {
+    font: normal 1.65rem var(--display);
+    color: var(--ink);
+  }
+  .products .tools {
+    justify-content: space-between;
+  }
+  .contact-grid {
+    background: var(--rose);
+    border-radius: 24px;
+    padding: clamp(16px, 4vw, 56px);
+    gap: clamp(18px, 4vw, 60px);
+    align-items: start;
+  }
+  .contact-grid > div {
+    display: grid;
+    gap: 10px;
+    overflow-wrap: anywhere;
+  }
+  .sweet-links {
+    display: grid;
+    gap: 10px;
+    color: var(--wine);
+  }
+  form.box {
+    padding: clamp(16px, 3vw, 34px);
+    box-shadow: 0 14px 42px #49182a0c;
+    border: 1px solid var(--edge);
+  }
+  form .btn,
+  .products .plain {
+    background: var(--wine);
+    color: white;
+    border-radius: 30px;
+    padding: 13px 22px;
+  }
+  form .btn {
+    width: 100%;
+  }
+  .box[aria-live] {
+    border-left: 4px solid var(--wine);
+    background: #fff5ef;
+  }
+}
+.studio:has(.workspace[data-sector='BRIDAL']) {
+  > .line h2,
+  .workspace .toolbar h3 {
+    font: normal clamp(1.8rem, 3vw, 3rem)/1.1 var(--display);
+    color: var(--wine);
+  }
+  .eyebrow {
+    color: var(--wine);
+  }
+}
+.workspace[data-sector='BRIDAL'] {
+  aside {
+    background: #fffaf7;
+    border: 1px solid var(--edge);
+    padding: 12px;
+  }
+  aside button {
+    color: var(--ink);
+    padding: 13px 14px;
+    border-radius: 10px;
+  }
+  aside button:hover {
+    background: var(--rose);
+  }
+  aside button.chosen,
+  .btn {
+    background: var(--wine);
+    color: white;
+  }
+  .welcome,
+  .operations .report {
+    background: radial-gradient(ellipse at top right, #954963, transparent 65%), #401c2b;
+    color: white;
+  }
+  .welcome :is(h3, h4, p, small, .eyebrow) {
+    color: white;
+  }
+  .welcome .btn {
+    background: #ffe4c8;
+    color: #401c2b;
+  }
+  .operations {
+    padding: clamp(12px, 2.2vw, 28px);
+    border-color: var(--edge);
+    gap: 14px;
+  }
+  .operations .report {
+    margin: 0;
+    padding: clamp(18px, 2.5vw, 32px);
+  }
+  .report h3,
+  .operations > h3 {
+    font: normal clamp(1.6rem, 2.4vw, 2.3rem) var(--display);
+    margin: 0;
+  }
+  .report .metrics article {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid #ffffff26;
+    font-size: 0.88rem;
+    gap: 10px;
+  }
+  .report .metrics strong {
+    font: normal clamp(1.5rem, 2.2vw, 2.25rem) var(--display);
+    color: #ffe1bf;
+  }
+  .report a {
+    display: inline-block;
+    margin: 8px 0 0 10px;
+    color: #ffe1bf;
+  }
+  .design-request {
+    order: 1;
+  }
+  .operations details {
+    padding: 16px;
+    background: #fcf5f1;
+    border-radius: 12px;
+  }
+  .operations summary {
+    cursor: pointer;
+    color: var(--wine);
+    font-weight: 650;
+  }
+  .design-request div,
+  .timing {
+    display: grid;
+    gap: 14px;
+  }
+  .artist-planner {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+  }
+  .artist-planner .month {
+    margin: 0;
+    background: #faf0eb;
+  }
+  .artist-planner .month section button {
+    justify-self: stretch;
+    text-align: center;
+  }
+  .month button:hover {
+    box-shadow: inset 0 0 0 1px #923f58;
+  }
+  .appointment-card {
+    padding: 22px;
+    border: 1px solid var(--edge);
+    border-left: 4px solid #b27b53;
+    background: #fffaf6;
+  }
+  .appointment-card > strong {
+    font-size: 1.15rem;
+    color: var(--wine);
+  }
+  .operations article .plain {
+    display: inline-flex;
+    padding: 10px 16px;
+    border: 1px solid #b99199;
+    border-radius: 24px;
+    margin: 6px 10px 6px 0;
+    color: var(--wine);
+    background: white;
+  }
+  .appointment-card > .plain:first-of-type {
+    background: var(--wine);
+    color: white;
+  }
+  .operations article .plain:hover {
+    box-shadow: 0 3px 12px #63233829;
+    transform: translateY(-1px);
+  }
+  .operations p {
+    margin: 6px 0;
+    line-height: 1.6;
+  }
+  .operations > h4 {
+    margin: 6px 0;
+    color: var(--wine);
+  }
+}
+[data-sector='BRIDAL'] :is(input, textarea, select):focus-visible {
+  outline: 2px solid #973d5a;
+  outline-offset: 2px;
+}
+@media (max-width: 950px) {
+  .workspace[data-sector='BRIDAL'] .artist-planner {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bridal-stage .bridal-text,
+  .bridal-stage .bridal-art {
+    animation: bridalEntry 0.65s ease-out both;
+  }
+  .bridal-stage .bridal-art {
+    animation-delay: 0.12s;
+  }
+  [data-sector='BRIDAL'] button {
+    transition:
+      box-shadow 0.2s,
+      transform 0.2s,
+      background-color 0.2s;
+  }
+  @keyframes bridalEntry {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}

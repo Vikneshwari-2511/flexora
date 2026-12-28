@@ -112,7 +112,11 @@ interface Data {
             Receipts including manual<strong>₹{{ sum('Paid') }}</strong>
           </article>
           <article>
-            Pending payments<strong>₹{{ sum('Pending') }}</strong>
+            @if (category() === 'BRIDAL') {
+              Balance due<strong>₹{{ outstanding() }}</strong>
+            } @else {
+              Pending payments<strong>₹{{ sum('Pending') }}</strong>
+            }
           </article>
         </div>
         <small>Payments, collections and appointments cover the latest 500 records by date.</small>
@@ -121,7 +125,7 @@ interface Data {
         >
       </section>
     }
-    <h3>Private design</h3>
+    <details class="design-request" [open]="category() !== 'BRIDAL'"><summary>Private design</summary><div>
     <p>
       Share a reference with the platform team. It stays out of the shared design gallery. An
       assigned design changes your published website.
@@ -154,7 +158,7 @@ interface Data {
       (click)="submit(brief.value, link.value, file.files?.[0])"
     >
       Send for review
-    </button>
+    </button></div></details>
     @if (category() === 'FINANCE') {
       <h3>Collection tracker</h3>
       <p>Use a customer reference only. Keep account and identity details out.</p>
@@ -186,7 +190,7 @@ interface Data {
           and ready-by time before confirming. Contact the bride directly with your decision.
         </p>
         <h4>Awaiting confirmation · {{ count('Requested') }}</h4>
-        <artist-month [events]="data()?.bookings || []" (filter)="day.set($event)" />
+        <div class="artist-planner"><artist-month [events]="data()?.bookings || []" (filter)="day.set($event)" /><div class="timing"><h4>Session timing</h4>
         <label
           >Makeup duration (minutes)<input
             type="number"
@@ -203,9 +207,9 @@ interface Data {
             [value]="buffer"
             (input)="buffer = +$any($event.target).value"
         /></label>
-        <h4>{{ day() || 'All dates' }} · {{ schedule().length }} appointments</h4>
+        </div></div><h4>{{ day() || 'All dates' }} · {{ schedule().length }} {{ schedule().length === 1 ? 'appointment' : 'appointments' }}</h4>
         @for (r of schedule(); track r.id) {
-          <article class="box">
+          <article class="box appointment-card">
             <strong>{{ r.due | date: 'medium' }} · {{ r.status }}</strong>
             <p>{{ r.label }}</p>
             <p>
@@ -368,6 +372,9 @@ export class Tools {
   end(r: Booking) {
     return new Date(Date.parse(r.due) + (r.duration + r.buffer) * 60000);
   }
+  outstanding = computed(() => (this.data()?.bookings ?? [])
+    .filter(r => r.status === 'Booked' || r.status === 'Completed')
+    .reduce((paise, r) => paise + Math.max(0, Math.round(this.balance(r) * 100)), 0) / 100);
   balance(r: Booking) {
     return Math.round((r.total - r.paid) * 100) / 100;
   }

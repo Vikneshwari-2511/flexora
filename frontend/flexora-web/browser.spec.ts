@@ -413,6 +413,8 @@ test('bridal artist confirms, records an advance and completes a demo booking', 
   await page.getByText('Record demo receipt').click();
   await expect(page.getByText(/Balance ₹9000/)).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375);
+  await expect(page.getByTestId('completed-appointments')).toHaveText('0');
   await page.getByText('Complete appointment').click();
+  await expect(page.getByTestId('completed-appointments')).toHaveText('1');
   await expect(page.getByText(/Customer update preview.*Completed/)).toBeVisible();
 });

@@ -1,5 +1,5 @@
 @if (tour) {
-  <div class="wrap tour">
+  <div class="wrap tour" [class.artist-demo]="selected().code === 'BRIDAL'">
     <a routerLink="/" fragment="businesses">← Back to Flexora</a>
     <div class="tour-head">
       <small>Interactive demo · {{ selected().label }}</small>
@@ -30,75 +30,118 @@
       </p>
       <div class="tour-links">
         <button [attr.aria-pressed]="!owner()" (click)="owner.set(false)">Customer website</button>
-        <button [attr.aria-pressed]="owner()" (click)="owner.set(true)">Owner dashboard</button>
+        <button [attr.aria-pressed]="owner()" (click)="day.set(''); owner.set(true)">
+          Owner dashboard
+        </button>
         <a routerLink="/" fragment="packages">Compare pricing ↗</a>
       </div>
     </div>
     @if (owner()) {
       <h2>{{ selected().task }}</h2>
       @if (selected().code === 'BRIDAL') {
-        <div class="tour-list">
+        @if (level() === 2) {
+          <div class="studio-stats" aria-live="polite">
+            <div>
+              Requested<strong>{{ appointments().requested }}</strong>
+            </div>
+            <div>
+              Confirmed<strong>{{ appointments().confirmed }}</strong>
+            </div>
+            <div>
+              Completed<strong data-testid="completed-appointments">{{
+                appointments().completed
+              }}</strong>
+            </div>
+            <div>
+              Demo receipts<strong>₹{{ appointments().receipts }}</strong>
+            </div>
+          </div>
+        }
+        <div class="artist-board">
           <article>
-            <h3>Artist calendar</h3><p>Confirm a booking to record an advance or the remaining payment.</p>
+            <h3>Artist calendar</h3>
+            <p>Select a day to filter appointments.</p>
             <artist-month [events]="calendar()" (filter)="day.set($event)" />
-            <label
-              >Makeup minutes<input
-                type="number"
-                [value]="duration"
-                (input)="duration = +$any($event.target).value"
-            /></label>
-            <label
-              >Travel minutes<input
-                type="number"
-                [value]="buffer"
-                (input)="buffer = +$any($event.target).value"
-            /></label>
-            <label>New start time<input #time type="datetime-local" /></label>
-            <button (click)="offer(time.value)">Offer slot</button>
+            <details>
+              <summary>+ Offer a new time</summary>
+              <label
+                >Makeup minutes<input
+                  type="number"
+                  [value]="duration"
+                  (input)="duration = +$any($event.target).value"
+              /></label>
+              <label
+                >Travel minutes<input
+                  type="number"
+                  [value]="buffer"
+                  (input)="buffer = +$any($event.target).value"
+              /></label>
+              <label>New start time<input #time type="datetime-local" /></label>
+              <button (click)="offer(time.value)">Offer slot</button>
+            </details>
+          </article>
+          <article>
+            <h3>{{ day() || 'All appointments' }}</h3>
+            @if (!daily().length) {
+              <p>No appointments on this date.</p>
+            }
             @for (e of events(); track $index) {
               @if (!day() || e.time.startsWith(day())) {
-                <p>
-                  <strong>{{ e.time.replace('T', ' ') }} · {{ e.status }}</strong> {{ e.info }} ·
-                  {{ e.duration }} min + {{ e.buffer }} min travel
-                </p>
-                @if (e.status !== 'Open') {
-                  <p>
-                    Customer update preview · {{ e.time }} ·
-                    {{ e.status === 'Booked' ? 'Confirmed' : e.status }}
-                  </p>
-                }
-                @if (level() > 0 && (e.status === 'Booked' || e.status === 'Completed')) {
-                  <p>
-                    Package ₹{{ e.total }} · Received ₹{{ e.received }} · Balance ₹{{
-                      e.total - e.received
-                    }}
-                  </p>
-                  @if (e.total > e.received) {
-                    <label
-                      >Advance or balance<input
-                        #amount
-                        type="number"
-                        [value]="e.total - e.received"
-                    /></label>
-                    <button (click)="receipt($index, +amount.value)">Record demo receipt</button>
+                <div class="slot-card" [attr.data-state]="e.status">
+                  <b>{{ e.status === 'Booked' ? 'Confirmed' : e.status }}</b><strong>{{
+                    formatTime(e.time)
+                  }}</strong>
+                  @if (e.info) {
+                    <p>{{ e.info }}</p>
                   }
-                }
-                @if (e.status === 'Requested') {
-                  <button (click)="updateEvent($index, 'Booked')">Confirm booking</button>
-                }
-                @if (e.status === 'Booked') {
-                  <button (click)="updateEvent($index, 'Completed')">Complete appointment</button>
-                }
-                @if (e.status !== 'Completed' && e.status !== 'Cancelled') {
-                  <button (click)="updateEvent($index, 'Cancelled')">Cancel slot</button>
-                }
+                  <p>{{ e.duration }} min + {{ e.buffer }} min travel</p>
+                  @if (e.status !== 'Open') {
+                    <p>
+                      Customer update preview · {{ e.time }} ·
+                      {{ e.status === 'Booked' ? 'Confirmed' : e.status }}
+                    </p>
+                  }
+                  @if (level() > 0 && (e.status === 'Booked' || e.status === 'Completed')) {
+                    <p class="balance">
+                      Package ₹{{ e.total }} · Received ₹{{ e.received }} · Balance ₹{{
+                        e.total - e.received
+                      }}
+                    </p>
+                    @if (e.total > e.received) {
+                      <label
+                        >Advance or balance<input
+                          #amount
+                          type="number"
+                          [value]="e.total - e.received"
+                      /></label>
+                      <button class="primary" (click)="receipt($index, +amount.value)">
+                        Record demo receipt
+                      </button>
+                    }
+                  }
+                  @if (e.status === 'Requested') {
+                    <button class="primary" (click)="updateEvent($index, 'Booked')">
+                      Confirm booking
+                    </button>
+                  }
+                  @if (e.status === 'Booked') {
+                    <button class="primary" (click)="updateEvent($index, 'Completed')">
+                      Complete appointment
+                    </button>
+                  }
+                  @if (e.status !== 'Completed' && e.status !== 'Cancelled') {
+                    <button (click)="updateEvent($index, 'Cancelled')">Cancel slot</button>
+                  }
+                </div>
               }
             }
           </article>
         </div>
       }
-      <p>{{ selected().next }}</p>
-      @if (level() === 2) {
+      @if (selected().code !== 'BRIDAL') {
+        <p>{{ selected().next }}</p>
+      }
+      @if (level() === 2 && selected().code !== 'BRIDAL') {
         <div class="tour-list">
           <article>
             Open requests
@@ -216,10 +259,12 @@
   </section>
 }
 @if (tour && !owner()) {
-  <section class="wrap tour" id="demo-booking">
+  <section class="wrap tour" id="demo-booking" [class.artist-form]="selected().code === 'BRIDAL'">
     <div class="tour-list">
       <article>
-        <h3>{{ selected().action }}</h3>
+        <h3>
+          {{ selected().code === 'BRIDAL' ? 'Request a bridal appointment' : selected().action }}
+        </h3>
         <label
           >{{ selected().catalogue
           }}<select #product>
@@ -234,7 +279,7 @@
               <option value="">Select a time</option>
               @for (e of events(); track $index) {
                 @if (e.status === 'Open') {
-                  <option [value]="$index">{{ e.time.replace('T', ' ') }}</option>
+                  <option [value]="$index">{{ formatTime(e.time) }}</option>
                 }
               }
             </select></label
@@ -251,23 +296,26 @@
           </button>
           <p>Switch to Owner dashboard to confirm a request.</p>
         }
-        <label>{{ selected().fields[0] }}<input #when type="date" /></label>
-        <label>Enquiry<input #msg maxlength="150" placeholder="Sample request" /></label>
-        <div class="tour-links">
-          <button (click)="ask(+product.value, when.value, msg.value, 'Enquiry')">
-            Send demo enquiry
-          </button>
-          <button (click)="ask(+product.value, when.value, msg.value, 'WhatsApp')">
-            Simulate WhatsApp
-          </button>
-          @if (level() > 0 && selected().code!=='BRIDAL') {
-            <button (click)="pay(+product.value)">Simulate payment</button>
-          }
-        </div>
+        <details [open]="selected().code !== 'BRIDAL'">
+          <summary>General enquiry & WhatsApp</summary>
+          <label>{{ selected().fields[0] }}<input #when type="date" /></label>
+          <label>Enquiry<input #msg maxlength="150" placeholder="Sample request" /></label>
+          <div class="tour-links">
+            <button (click)="ask(+product.value, when.value, msg.value, 'Enquiry')">
+              Send demo enquiry
+            </button>
+            <button (click)="ask(+product.value, when.value, msg.value, 'WhatsApp')">
+              Simulate WhatsApp
+            </button>
+            @if (level() > 0 && selected().code !== 'BRIDAL') {
+              <button (click)="pay(+product.value)">Simulate payment</button>
+            }
+          </div>
+        </details>
       </article>
     </div>
     <p role="status">{{ notice() }}</p>
-    <button (click)="owner.set(true); toTop()">Review in owner dashboard ↑</button>
+    <button (click)="day.set(''); owner.set(true); toTop()">Review in owner dashboard ↑</button>
   </section>
 }
 @if (!tour) {

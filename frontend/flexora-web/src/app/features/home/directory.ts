@@ -65,6 +65,25 @@ export class Directory {
       received: number;
     }[]
   >([]);
+  daily = computed(() => this.events().filter((e) => !this.day() || e.time.startsWith(this.day())));
+  appointments = computed(() => {
+    const rows = this.daily();
+    return {
+      requested: rows.filter((e) => e.status === 'Requested').length,
+      confirmed: rows.filter((e) => e.status === 'Booked').length,
+      completed: rows.filter((e) => e.status === 'Completed').length,
+      receipts: rows.reduce((sum, e) => sum + e.received, 0),
+    };
+  });
+  formatTime(value: string) {
+    return new Date(value).toLocaleString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
+  }
   day = signal('');
   duration = 120;
   buffer = 30;
@@ -294,6 +313,7 @@ export class Directory {
         this.preview.set(true);
         this.owner.set(false);
         this.release();
+        this.day.set('');
         this.events.set([]);
         if (item.code === 'BRIDAL') {
           const day = new Date();

@@ -25,7 +25,7 @@ export function localDay(d: Date) {
       @for (day of cells(); track $index) {
         @if (day) {
           <button
-            [class.today]="day.key === today"
+            [class.occupied]="day.count>0" [class.today]="day.key === today"
             [attr.aria-pressed]="day.key === picked()"
             [attr.aria-label]="day.key + ' · ' + day.count + ' slots'"
             (click)="pick(day.key)"
@@ -41,7 +41,7 @@ export function localDay(d: Date) {
       }
     </section>
     <div>
-      <small>Numbers show active slots · local time</small
+      <small>Appointments & slots · local time</small
       ><button (click)="pick('')">All dates</button>
     </div>
   </div>`,
@@ -68,6 +68,8 @@ export function localDay(d: Date) {
         margin: 12px 0;
         text-align: center;
       }
+      .month button.occupied{background:#f5dcce;color:#702844;font-weight:700}
+      .month button.occupied[aria-pressed=true]{background:#702844;color:white}
       .month button {
         padding: 7px 1px;
         min-width: 0;
@@ -111,6 +113,10 @@ export class ArtistMonth {
   picked = signal('');
   today = localDay(new Date());
   month = signal(new Date());
+  ngOnInit(){
+    const first=this.events().find(e=>new Date(e.due)>=new Date() && e.status!=='Cancelled');
+    if(first)this.month.set(new Date(first.due));
+  }
   weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
   caption = computed(() =>
     this.month().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
@@ -121,7 +127,7 @@ export class ArtistMonth {
       first = new Date(y, m, 1).getDay();
     const counts = new Map<string, number>();
     for (const e of this.events()) {
-      if (['Cancelled', 'Completed'].includes(e.status)) continue;
+      if (e.status==='Cancelled') continue;
       const key = localDay(new Date(e.due));
       counts.set(key, (counts.get(key) || 0) + 1);
     }

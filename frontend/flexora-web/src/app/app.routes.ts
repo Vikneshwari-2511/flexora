@@ -1,8 +1,7 @@
 import { Routes } from '@angular/router';
-import { Home } from './features/home/home';
 import { signedIn, adminOnly } from './core/guards/session';
 export const routes: Routes = [
-  { path: '', component: Home },
+  { path: '', loadComponent: () => import('./features/home/home').then(m => m.Home) },
   { path:'business/:slug',loadComponent:()=>import('./features/home/details').then(m=>m.Details) },
   { path:'demo/:code',loadComponent:()=>import('./features/home/directory').then(m=>m.Directory) },
   { path: 'login', loadComponent: () => import('./features/auth/account').then((m) => m.Account) },

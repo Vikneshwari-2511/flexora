@@ -702,3 +702,231 @@ body:has(.launch) header .btn,
     transform: scale(1.06);
   }
 }
+.artist-demo {
+  --wine: #662942;
+  --rose: #f6e9e6;
+  color: #402737;
+  padding-top: 18px;
+}
+.artist-demo .tour-head {
+  background: #fff6ef;
+  border: 1px solid #ead8cc;
+  padding: 22px 30px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 20px;
+  align-items: center;
+}
+.artist-demo .tour-head h1 {
+  font:
+    34px 'Young Serif',
+    serif;
+  margin: 0;
+  grid-column: 1;
+}
+.artist-demo .tour-head small {
+  color: var(--wine);
+}
+.artist-demo .tour-head p {
+  display: none;
+}
+.artist-demo .tour-head .tour-links {
+  margin: 0;
+  grid-column: 2;
+  justify-content: end;
+}
+.artist-demo .tour-head .tour-links:first-of-type {
+  grid-row: 1/3;
+}
+.artist-demo .tour-head:after {
+  content: 'Demo only · No real payments or messages · Refresh to reset';
+  grid-row: 3;
+  grid-column: 1;
+  font-size: 13px;
+}
+.artist-demo button[aria-pressed='true'],
+.artist-demo .primary,
+.artist-form button.btn {
+  background: #662942;
+  color: white;
+  border: 0;
+}
+.artist-demo button,
+.artist-form button {
+  border-color: #dac5ca;
+  color: #662942;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.artist-demo h2 {
+  font:
+    34px 'Young Serif',
+    serif;
+  margin: 22px 0;
+}
+.studio-stats,
+.artist-board,
+.artist-form article {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.studio-stats > div,
+.artist-board > article,
+.artist-form article {
+  border: 1px solid #eadcda;
+  border-radius: 20px;
+  padding: 20px;
+  background: white;
+  min-width: 0;
+}
+.studio-stats > div {
+  font-size: 14px;
+  color: #745766;
+}
+.studio-stats strong {
+  display: block;
+  font-size: 30px;
+  line-height: 1.3;
+  color: #51203b;
+}
+.studio-stats > div:last-child,
+.studio-stats > div:last-child strong {
+  background: #57253c;
+  color: #fff5ed;
+}
+.artist-board {
+  grid-template-columns: 40% 1fr;
+  margin: 18px 0;
+}
+.artist-board h3,
+.artist-form h3 {
+  font:
+    24px 'Young Serif',
+    serif;
+  letter-spacing: -0.025em;
+}
+.artist-board details {
+  border-top: 1px solid #ecdce2;
+  padding: 12px 0;
+}
+.artist-board summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.slot-card {
+  border: 1px solid #eddbe0;
+  border-left: 4px solid #c38748;
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.slot-card[data-state='Completed'],
+.slot-card[data-state='Open'] {
+  border-left-color: #468267;
+}
+.slot-card[data-state='Cancelled'] {
+  opacity: 0.7;
+}
+.slot-card b {
+  background: #f8e8db;
+  border-radius: 18px;
+  padding: 5px 12px;
+  font-size: 13px;
+  float: right;
+}
+.slot-card[data-state='Completed'] b,
+.slot-card[data-state='Open'] b {
+  background: #e0f2e8;
+  color: #165337;
+}
+.artist-board .slot-card p {
+  margin: 9px 0;
+  color: #634d57;
+  font-size: 15px;
+}
+.slot-card .balance {
+  padding: 12px;
+  background: #fcf4ed;
+  border-radius: 10px;
+  font-weight: 650;
+}
+.artist-board button {
+  margin: 6px 6px 0 0;
+}
+.artist-board input,
+.artist-form input,
+.artist-form select {
+  width: 100%;
+  min-width: 0;
+  background: #fffcf9;
+  padding: 12px;
+  border: 1px solid #dfcdd0;
+  border-radius: 12px;
+  margin-top: 5px;
+}
+.artist-board label,
+.artist-form label {
+  font-size: 14px;
+  font-weight: 600;
+  display: block;
+}
+.artist-form article {
+  grid-template-columns: 1fr 1fr;
+  padding: clamp(18px, 4vw, 50px);
+  background: linear-gradient(140deg, #fff, #fff6f1);
+}
+.artist-form article > :is(h3, details, .tour-links) {
+  grid-column: 1/-1;
+}
+.artist-form .tour-list label {
+  margin: 0;
+}
+.artist-form details {
+  border-top: 1px solid #ead8cc;
+  padding: 14px 0;
+}
+.artist-form summary {
+  cursor: pointer;
+}
+.artist-form p[role='status']:empty {
+  display: none;
+}
+.artist-form article button.btn {
+  align-self: center;
+}
+@media (max-width: 900px) {
+  .artist-board,
+  .artist-form article,
+  .artist-demo .tour-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .artist-demo .tour-head .tour-links {
+    justify-content: start;
+  }
+  .studio-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .studio-stats > div {
+    padding: 12px;
+  }
+  .studio-stats strong {
+    font-size: 22px;
+  }
+  .artist-board > article,
+  .artist-demo .tour-head {
+    padding: 14px;
+  }
+  .artist-demo .tour-head:after {
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slot-card,
+  .studio-stats {
+    animation: arrive 0.35s both;
+  }
+}

@@ -1,13 +1,6 @@
 <section class="wrap discovery" id="businesses">
   <div class="eyebrow"><i></i> Business directory</div>
   <h2>Discover <em>local businesses.</em></h2>
-  <div class="industries">
-    @for (s of sectors; track s.code) {
-      <button [attr.aria-pressed]="category() === s.code" (click)="choose(s.code)">
-        <app-emblem class="category-icon" [code]="s.code" /><span>{{ s.label }}</span>
-      </button>
-    }
-  </div>
   <div class="browse">
     <div>
       <strong>{{ category() ? selected().label : 'All businesses' }}</strong>
@@ -21,17 +14,24 @@
         placeholder="Search by name"
         maxlength="100"
         [value]="term"
-        (input)="term = $any($event.target).value"
+        (input)="search($any($event.target).value)"
       />
       <button class="btn">Search</button>
     </form>
+  </div>
+  <div class="industries">
+    @for (s of sectors; track s.code) {
+      <button [attr.aria-pressed]="category() === s.code" (click)="choose(s.code)">
+        <app-emblem class="category-icon" [code]="s.code" /><span>{{ s.label }}</span>
+      </button>
+    }
   </div>
   @if (busy()) {
     <progress aria-label="Finding businesses"></progress>
   } @else if (error()) {
     <p role="alert">{{ error() }} <button (click)="load()">Try again</button></p>
   } @else {
-    <div class="business-grid">
+    <div class="business-grid" aria-live="polite">
       @for (b of listing(); track b.slug) {
         <a [routerLink]="['/site', b.slug]" [style.--accent]="b.brandColor">
           <app-emblem [code]="b.code" /><small>{{ b.category }}</small>
@@ -56,7 +56,7 @@
       </div>
     }
   }
-  <div class="sample-bar">
+  <div id="designs" class="sample-bar">
     <div>
       <small>DESIGN GALLERY</small>
       <h3>{{ selected().label }} · 3 designs, 5 solids + 5 pastels each</h3>

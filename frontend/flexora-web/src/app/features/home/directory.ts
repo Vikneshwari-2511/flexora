@@ -69,6 +69,14 @@ export class Directory {
   page = signal(1);
   term = '';
   sequence = 0;
+  timer?: ReturnType<typeof setTimeout>;
+  search(value: string) {
+    this.term = value;
+    this.sequence++;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => void this.load(), 300);
+  }
+  ngOnDestroy() { clearTimeout(this.timer); }
   sample = computed<Site>(() => {
     const s = this.selected(),
       crumb = s.code === 'BAKERY' && this.shape() === 2,
@@ -141,6 +149,7 @@ export class Directory {
     void this.load();
   }
   async load(page = 1) {
+    clearTimeout(this.timer);
     const seq = ++this.sequence;
     this.error.set('');
     this.busy.set(true);
@@ -166,7 +175,7 @@ export class Directory {
   }
   choose(code: string) {
     this.category.set(code);
-    this.term = '';
+    if (!code) this.term = '';
     this.preview.set(false);
     void this.load();
   }

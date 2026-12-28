@@ -1,23 +1,55 @@
-<section class="hero wrap">
-  <div>
-    <div class="eyebrow"><i></i> For small businesses</div>
-    <h1>Your business.<br /><em>Your website.</em></h1>
+<section class="launch wrap">
+  <div class="pitch">
+    <div class="kicker"><i></i> Websites for small businesses</div>
+    <h1>Small business.<br /><em>Big presence.</em></h1>
     <p>
-      Launch a website, showcase your work and manage enquiries from one place. Start at
-      <strong>₹199/month</strong> and add only what you need.
+      Build your website, show your work and turn visits into enquiries. Start at
+      <strong>₹199/month</strong> and add features as you grow.
     </p>
     <div class="row">
-      <a class="btn" [routerLink]="target()">Build my website <span>→</span></a
+      <a class="btn" [routerLink]="target()">Build my website <span>↗</span></a
       ><a class="textlink" routerLink="/" fragment="pricing">Explore pricing ↓</a>
     </div>
   </div>
-  <img
-    class="shop"
-    src="shop.svg"
-    alt="Illustration of Little Crumb bakery with a striped green awning, breads and flowers"
-  />
+  <a class="mobile-find" routerLink="/" fragment="businesses">Find a business ↓</a>
+  <div class="showcase" aria-label="Sample bakery website">
+    <div class="window">
+      <div class="chrome"><b>● ● ●</b><span>maavu.flexora</span><b>•••</b></div>
+      <div class="scene">
+        @for (slide of slides; track slide.photo) {
+          <img
+            [class.current]="slide === active()"
+            [src]="'maavu/' + slide.photo + '.webp'"
+            alt=""
+          />
+        }
+        <div class="mast"><strong>maavu.</strong><span>Our bakes　 About　 Contact</span></div>
+        <div class="caption" aria-live="polite">
+          <small>THE DAILY BAKE</small>
+          <div>{{ active().title }}</div>
+          <a
+            routerLink="/"
+            fragment="designs"
+            (click)="demo.choose('BAKERY'); demo.preview.set(true)"
+            >View bakery designs ↗</a
+          >
+        </div>
+        <div class="arrows">
+          <button aria-label="Previous bake" (click)="shift(-1)">←</button
+          ><button aria-label="Next bake" (click)="shift(1)">→</button>
+        </div>
+      </div>
+    </div>
+    <div class="notice">
+      <i
+        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5" /></svg
+      ></i>
+      <div><b>New enquiry</b><br />{{ active().question }}</div>
+    </div>
+  </div>
 </section>
-<app-directory />
+<app-directory #demo />
 <app-helper />
 <section class="tint" id="features">
   <div class="wrap">
@@ -56,7 +88,9 @@
     <div class="eyebrow"><i></i> Pricing calculator</div>
     <h2>Choose what<br />you <em>need.</em></h2>
     <p>Try a monthly estimate. Your dashboard shows the current quote before you confirm.</p>
-    <p class="note">Try every plan without a card. Subscriptions are simulated. Razorpay runs in test mode.</p>
+    <p class="note">
+      Try every plan without a card. Subscriptions are simulated. Razorpay runs in test mode.
+    </p>
   </div>
   <div class="panel">
     <div class="line"><strong>Basic website</strong><b>₹199</b></div>
@@ -71,7 +105,9 @@
     }
     <div class="estimate-tools">
       <small>{{ selected().length }} optional features selected</small>
-      <button class="plain" [disabled]="!selected().length" (click)="selected.set([])">Reset estimate</button>
+      <button class="plain" [disabled]="!selected().length" (click)="selected.set([])">
+        Reset estimate
+      </button>
     </div>
     <div class="line" aria-live="polite">
       Monthly estimate <b class="amount">₹{{ total() }}</b>
@@ -83,7 +119,10 @@
   <h2>Common <em>questions.</em></h2>
   <details>
     <summary>Can I take my data with me?</summary>
-    <p>Yes. Owners can download their profile, catalogue and enquiries from Export data, even after cancelling. Save images separately.</p>
+    <p>
+      Yes. Owners can download their profile, catalogue and enquiries from Export data, even after
+      cancelling. Save images separately.
+    </p>
   </details>
   <details>
     <summary>Can I start with just a website?</summary>

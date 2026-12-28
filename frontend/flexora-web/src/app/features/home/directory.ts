@@ -1,3 +1,4 @@
+import { ArtistMonth } from '../dashboard/artist-month';
 import { Component, signal, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, problem } from '../../core/api/api';
@@ -48,21 +49,65 @@ interface Listing {
 }
 @Component({
   selector: 'app-directory',
-  imports: [RouterLink, Emblem, Storefront],
+  imports: [ArtistMonth, RouterLink, Emblem, Storefront],
   templateUrl: './directory.html',
 })
 export class Directory {
   route = inject(ActivatedRoute);
-  events = signal<{ time: string; status: string; info: string }[]>([]);
+  events = signal<
+    {
+      time: string;
+      status: string;
+      info: string;
+      duration: number;
+      buffer: number;
+      total: number;
+      received: number;
+    }[]
+  >([]);
+  day = signal('');
+  duration = 120;
+  buffer = 30;
+  calendar = computed(() => this.events().map((e) => ({ due: e.time, status: e.status })));
+  receipt(i: number, amount: number) {
+    const event = this.events()[i];
+    if (amount < 1 || amount > event.total - event.received)
+      return this.log('Enter an amount within the remaining balance.');
+    this.events.update((rows) =>
+      rows.map((r, j) => (i === j ? { ...r, received: r.received + amount } : r)),
+    );
+    this.paid.update((v) => v + amount);
+    this.log('Demo receipt ₹' + amount);
+  }
   offer(time: string) {
     if (
       !time ||
       Date.parse(time) <= Date.now() ||
-      this.events().some((e) => e.time === time && e.status !== 'Cancelled')
+      this.duration < 15 ||
+      this.duration > 720 ||
+      this.buffer < 0 ||
+      this.buffer > 360 ||
+      this.events().some(
+        (e) =>
+          e.status !== 'Cancelled' &&
+          Date.parse(e.time) < Date.parse(time) + (this.duration + this.buffer) * 60000 &&
+          Date.parse(time) < Date.parse(e.time) + (e.duration + e.buffer) * 60000,
+      )
     )
-      return this.log('Choose a new future start time.');
+      return this.log('Choose a future time without overlapping makeup or travel.');
     this.events.update((a) =>
-      [...a, { time, status: 'Open', info: '' }].sort((a, b) => a.time.localeCompare(b.time)),
+      [
+        ...a,
+        {
+          time,
+          status: 'Open',
+          info: '',
+          duration: this.duration,
+          buffer: this.buffer,
+          total: 0,
+          received: 0,
+        },
+      ].sort((a, b) => a.time.localeCompare(b.time)),
     );
     this.log('Offered ' + time);
   }
@@ -75,6 +120,9 @@ export class Directory {
   reserve(n: string, venue: string, ceremony: string, product: string) {
     if (!n || this.events()[+n]?.status !== 'Open' || !venue.trim() || !ceremony.trim())
       return this.log('Choose a slot and enter venue, ceremony and ready-by time.');
+    this.events.update((rows) =>
+      rows.map((e, i) => (i === +n ? { ...e, total: this.items()[+product].price ?? 500 } : e)),
+    );
     this.updateEvent(+n, 'Requested', [this.items()[+product].name, venue, ceremony].join(' · '));
   }
   toTop() {

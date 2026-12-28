@@ -13,6 +13,28 @@ import { Site, Item, days, socialKeys } from '../../core/models/models';
   templateUrl: './storefront.html',
 })
 export class Storefront {
+  ticket = signal('');
+  progress = signal('');
+  private timer?: ReturnType<typeof setInterval>;
+  private checking=false;
+  private key(){return 'bridal-status:'+this.site().slug}
+  ngOnInit(){
+    if(this.preview()||this.site().categoryCode!=='BRIDAL')return;
+    try{this.ticket.set(sessionStorage.getItem(this.key())||'')}catch{}
+    void this.refreshBooking();
+    this.timer=setInterval(()=>{if(!document.hidden && !['Cancelled','Completed'].includes(this.progress()))void this.refreshBooking()},30000);
+  }
+  ngOnDestroy(){clearInterval(this.timer)}
+  async refreshBooking(){
+    const ticket=this.ticket();
+    if(!ticket||this.checking)return;
+    this.checking=true;
+    try{
+      const result=await this.api.post<{status:string}>('public/bridal-status',{ticket});
+      if(ticket===this.ticket())this.progress.set(result.status);
+    }catch{if(ticket===this.ticket())this.progress.set('Unable to refresh. Check with the artist.')}
+    finally{this.checking=false}
+  }
   site = input.required<Site>();
   items = input.required<Item[]>();
   preview = input(false);
@@ -176,12 +198,13 @@ export class Storefront {
     }
     this.busy.set(true);
     try {
-      await this.api.post('public/' + this.site().slug + '/enquiries', {
+      const result=await this.api.post<{ticket:string}|null>('public/' + this.site().slug + '/enquiries', {
         ...data,
         itemId: data.itemId || null,
         slotId:this.slot()||null,venue:this.slot()?detail:null,ceremony:this.slot()?extra:null,
         message:this.slot()?'Appointment '+this.slots().find(x=>x.id===this.slot())?.due+' · '+data.message:data.message,
       });
+      if(result?.ticket){this.ticket.set(result.ticket);this.progress.set('Requested');try{sessionStorage.setItem(this.key(),result.ticket)}catch{}}
       this.booked.set(this.slot());this.slot.set('');this.form.reset();
       this.details.set(false);
       this.sent.set(true);

@@ -1,6 +1,21 @@
 import { Component, computed, input, inject, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Api, problem } from '../../core/api/api';
+import { ArtistMonth, localDay } from './artist-month';
+interface Booking {
+  id: string;
+  due: string;
+  status: string;
+  label: string;
+  duration: number;
+  buffer: number;
+  total: number;
+  paid: number;
+  link: string | null;
+  pending: string | null;
+  phone: string | null;
+  email: string | null;
+}
 interface Entry {
   id: string;
   kind: string;
@@ -10,13 +25,14 @@ interface Entry {
   status: string;
 }
 interface Data {
+  bookings: Booking[];
   request: string | null;
   assigned: unknown;
   records: Entry[];
 }
 @Component({
   selector: 'app-tools',
-  imports: [DatePipe],
+  imports: [DatePipe, ArtistMonth],
   styles: [
     `
       .report {
@@ -77,7 +93,7 @@ interface Data {
             <article>
               Collected<strong>₹{{ sum('Collected') }}</strong>
             </article>
-          } @else if (['BRIDAL','DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
+          } @else if (['BRIDAL', 'DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
             <article>
               Booked<strong>{{ count('Booked') }}</strong>
             </article>
@@ -93,7 +109,7 @@ interface Data {
             </article>
           }
           <article>
-            Test payments received<strong>₹{{ sum('Paid') }}</strong>
+            Receipts including manual<strong>₹{{ sum('Paid') }}</strong>
           </article>
           <article>
             Pending payments<strong>₹{{ sum('Pending') }}</strong>
@@ -162,16 +178,105 @@ interface Data {
       </button>
       <p>Outstanding ₹{{ sum('Due') }} · Collected ₹{{ sum('Collected') }}</p>
     }
-    @if (['BRIDAL','DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
-      <h3>{{category()==='BRIDAL'?'Bridal booking calendar':'Appointment calendar'}}</h3>
-@if(category()==='BRIDAL'){
-<p>Offer a start time for each event. Leave time for travel and preparation. Review the venue and ready-by time before confirming. Contact the bride directly with your decision.</p>
-<h4>Awaiting confirmation · {{count('Requested')}}</h4>
-@for(r of schedule();track r.id){
-<article class="box"><strong>{{r.due|date:'medium'}} · {{r.status}}</strong><p>{{r.label}}</p>
-@for(state of actions(r.status);track state){<button class="plain" [disabled]="busy()" (click)="save('records/'+r.id+'/'+state)">{{state==='Booked'?'Confirm booking':state==='Cancelled'?'Cancel':'Complete'}}</button>}</article>
-}@empty{<p>No active bookings.</p>}}
-      @if (booking() || category()==='BRIDAL') {
+    @if (['BRIDAL', 'DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
+      <h3>{{ category() === 'BRIDAL' ? 'Bridal booking calendar' : 'Appointment calendar' }}</h3>
+      @if (category() === 'BRIDAL') {
+        <p>
+          Offer a start time for each event. Leave time for travel and preparation. Review the venue
+          and ready-by time before confirming. Contact the bride directly with your decision.
+        </p>
+        <h4>Awaiting confirmation · {{ count('Requested') }}</h4>
+        <artist-month [events]="data()?.bookings || []" (filter)="day.set($event)" />
+        <label
+          >Makeup duration (minutes)<input
+            type="number"
+            min="15"
+            max="720"
+            [value]="duration"
+            (input)="duration = +$any($event.target).value"
+        /></label>
+        <label
+          >Travel & setup after appointment (minutes)<input
+            type="number"
+            min="0"
+            max="360"
+            [value]="buffer"
+            (input)="buffer = +$any($event.target).value"
+        /></label>
+        <h4>{{ day() || 'All dates' }} · {{ schedule().length }} appointments</h4>
+        @for (r of schedule(); track r.id) {
+          <article class="box">
+            <strong>{{ r.due | date: 'medium' }} · {{ r.status }}</strong>
+            <p>{{ r.label }}</p>
+            <p>
+              {{ r.duration }} min + {{ r.buffer }} min travel · Free after
+              {{ end(r) | date: 'medium' }}
+            </p>
+            @for (state of actions(r.status); track state) {
+              <button
+                class="plain"
+                [disabled]="busy()"
+                (click)="save('records/' + r.id + '/' + state)"
+              >
+                {{
+                  state === 'Booked'
+                    ? 'Confirm booking'
+                    : state === 'Cancelled'
+                      ? 'Cancel'
+                      : 'Complete'
+                }}
+              </button>
+            }
+            @if (r.status !== 'Open') {
+              <p>
+                Package ₹{{ r.total }} · Received ₹{{ r.paid }} ·
+                {{ r.status === 'Cancelled' ? 'Review refund' : 'Balance' }} ₹{{
+                  r.status === 'Cancelled' ? r.paid : balance(r)
+                }}
+              </p>
+              @if (r.pending) {
+                <a [href]="r.link" target="_blank" rel="noopener">Test link ↗</a>
+                <button class="plain" (click)="save('payments/' + r.pending + '/verify')">
+                  Verify test payment
+                </button>
+              } @else if (
+                payment() && ['Booked', 'Completed'].includes(r.status) && balance(r) > 0
+              ) {
+                <label
+                  >Advance or balance (₹)<input
+                    #amt
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    [max]="balance(r)"
+                    [value]="balance(r)"
+                /></label>
+                <button class="plain" [disabled]="busy()" (click)="collect(r, +amt.value, false)">
+                  Record manual receipt
+                </button>
+                <button class="plain" [disabled]="busy()" (click)="collect(r, +amt.value, true)">
+                  Create test payment link
+                </button>
+              }
+              <details>
+                <summary>Customer update · review before sending</summary>
+                <p>{{ note(r) }}</p>
+                @if (wa(r)) {
+                  <a [href]="wa(r)" target="_blank" rel="noopener noreferrer"
+                    >Open WhatsApp draft ↗</a
+                  >
+                }
+                @if (r.email) {
+                  <a [href]="mail(r)">Open email draft ↗</a>
+                }
+              </details>
+            }
+          </article>
+        } @empty {
+          <p>No appointments for this date.</p>
+        }
+      }
+      @if (booking() || category() === 'BRIDAL') {
         <label
           >New time · {{ zone }}<input #slot (input)="error.set('')" type="datetime-local"
         /></label>
@@ -251,7 +356,58 @@ export class Tools {
   enquiries = input(0);
   term = signal('');
   status = signal('');
-  schedule=computed(()=>(this.data()?.records??[]).filter(r=>['Requested','Booked','Open'].includes(r.status)).sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)));
+  payment = input(false);
+  duration = 120;
+  buffer = 30;
+  day = signal('');
+  schedule = computed(() =>
+    (this.data()?.bookings ?? []).filter(
+      (r) => !this.day() || localDay(new Date(r.due)) === this.day(),
+    ),
+  );
+  end(r: Booking) {
+    return new Date(Date.parse(r.due) + (r.duration + r.buffer) * 60000);
+  }
+  balance(r: Booking) {
+    return Math.round((r.total - r.paid) * 100) / 100;
+  }
+  collect(r: Booking, amount: number, online: boolean) {
+    if (amount < 1 || amount > this.balance(r))
+      return this.error.set('Check the amount against the remaining balance.');
+    if (!online && !confirm('Record ₹' + amount + ' already received for this booking?')) return;
+    void this.save('bridal/' + r.id + '/receipts', { amount, expectedPaid: r.paid, online });
+  }
+  note(r: Booking) {
+    return (
+      this.title() +
+      ' · Bridal appointment ' +
+      new Date(r.due).toLocaleString('en-IN', { timeZoneName: 'short' }) +
+      ' · ' +
+      (r.status === 'Booked' ? 'Confirmed' : r.status) +
+      (r.status === 'Cancelled'
+        ? ''
+        : (r.total ? ' · Balance ₹' + this.balance(r) : '') +
+          (r.link ? ' · Test payment only ' + r.link : ''))
+    );
+  }
+  wa(r: Booking) {
+    const n = r.phone?.replace(/\D/g, '') || '';
+    return n.length >= 10
+      ? 'https://wa.me/' +
+          (n.length === 10 ? '91' : '') +
+          n +
+          '?text=' +
+          encodeURIComponent(this.note(r))
+      : '';
+  }
+  mail(r: Booking) {
+    return (
+      'mailto:' +
+      encodeURIComponent(r.email || '') +
+      '?subject=Bridal%20appointment&body=' +
+      encodeURIComponent(this.note(r))
+    );
+  }
   statuses = computed(() => Array.from(new Set(this.data()?.records.map((r) => r.status))).sort());
   visible = computed(() =>
     (this.data()?.records ?? []).filter(
@@ -266,7 +422,7 @@ export class Tools {
   );
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   actions(s: string) {
-    if(s==='Requested')return ['Booked','Cancelled'];
+    if (s === 'Requested') return ['Booked', 'Cancelled'];
     return s === 'Booked'
       ? ['Completed', 'Cancelled']
       : s === 'Due'
@@ -297,7 +453,12 @@ export class Tools {
     }
   }
   open(value: string) {
-    if (value) void this.save('slots', { date: new Date(value).toISOString() });
+    if (value)
+      void this.save('slots', {
+        date: new Date(value).toISOString(),
+        duration: this.duration,
+        buffer: this.buffer,
+      });
   }
   async submit(notes: string, link: string, file?: File) {
     if (!notes.trim() || (!link && !file) || (file && file.size > 5242880)) {

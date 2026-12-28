@@ -340,7 +340,7 @@ public sealed class BrowserTests
         await SwitchCategory("DOCTOR");
         var date = DateTimeOffset.UtcNow.Date.AddDays(2).AddHours(11);
         Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync(path + "/slots", new { date })).StatusCode);
-        await SelectGalleryPlan(["WEBSITE", "APPOINTMENT_BOOKING"]);
+        await SelectGalleryPlan(["WEBSITE", "APPOINTMENT_BOOKING","ONLINE_PAYMENT"]);
         (await owner.PostAsJsonAsync(path + "/slots", new { date })).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path + "/slots", new { date })).StatusCode);
         var available = await visitor.GetFromJsonAsync<JsonElement>(site + "?includeCatalogue=true");
@@ -352,14 +352,36 @@ public sealed class BrowserTests
         await SwitchCategory("BRIDAL");
         var bridalTime = date.AddDays(3);
         (await owner.PostAsJsonAsync(path + "/slots", new { date = bridalTime })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsJsonAsync(path + "/slots", new { date=bridalTime.AddMinutes(135) })).StatusCode);
         var bridalPage = await visitor.GetFromJsonAsync<JsonElement>(site + "?includeCatalogue=true");
         var bridalId = Assert.Single(bridalPage.GetProperty("slots").EnumerateArray()).GetProperty("id").GetGuid();
-        var bridal = new { name="Demo bride",phone="+919000000001",message="Trial",slotId=bridalId,venue="Chennai",ceremony="Wedding 10am" };
+        var existingLooks=await owner.GetFromJsonAsync<JsonElement>($"{Business}/{id}/catalogue");
+        var lookId=existingLooks.GetProperty("items")[0].GetProperty("id").GetGuid();
+        (await owner.PutAsJsonAsync($"{Business}/{id}/catalogue/{lookId}",new {kind="Service",name="Bridal styling",price=12000,isEnabled=true,isAvailable=true})).EnsureSuccessStatusCode();
+        var bridal = new { itemId=lookId,name="Demo bride",phone="+919000000001",message="Trial",slotId=bridalId,venue="Chennai",ceremony="Wedding 10am" };
         await RefreshAsync(bridalGuest);
-        (await bridalGuest.PostAsJsonAsync(site + "/enquiries", bridal)).EnsureSuccessStatusCode();
+        var response = await bridalGuest.PostAsJsonAsync(site + "/enquiries", bridal);
+        response.EnsureSuccessStatusCode();
+        var ticket=(await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("ticket").GetString();
+        async Task CheckUpdate(string expected){
+            var result=await bridalGuest.PostAsJsonAsync("/api/v1/public/bridal-status",new {ticket});
+            result.EnsureSuccessStatusCode();
+            Assert.Equal(expected,(await result.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        }
+        await CheckUpdate("Requested");
         var bookingPath = path + "/records/" + bridalId;
         Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsync(bookingPath + "/Completed",null)).StatusCode);
         (await owner.PostAsync(bookingPath + "/Booked",null)).EnsureSuccessStatusCode();
+        await CheckUpdate("Booked");
+        var receipts = path+"/bridal/"+bridalId+"/receipts";
+        var advance = new {amount=3000,expectedPaid=0,online=false};
+        Assert.Equal(HttpStatusCode.NotFound,(await other.PostAsJsonAsync(receipts,advance)).StatusCode);
+        (await owner.PostAsJsonAsync(receipts,advance)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsJsonAsync(receipts,advance)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsJsonAsync(receipts,new {amount=9001,expectedPaid=3000})).StatusCode);
+        (await owner.PostAsJsonAsync(receipts,new {amount=9000,expectedPaid=3000})).EnsureSuccessStatusCode();
+        var calendar = await owner.GetFromJsonAsync<JsonElement>(path + "/tools");
+        Assert.Contains(calendar.GetProperty("bookings").EnumerateArray(), b => b.GetProperty("id").GetGuid()==bridalId && b.GetProperty("paid").GetDecimal()==12000);
         (await owner.PostAsync(bookingPath + "/Completed",null)).EnsureSuccessStatusCode();
         await SwitchCategory("FINANCE");
         (await owner.PostAsJsonAsync(path + "/collections", new { label = "Synthetic invoice", date, amount = 120 })).EnsureSuccessStatusCode();

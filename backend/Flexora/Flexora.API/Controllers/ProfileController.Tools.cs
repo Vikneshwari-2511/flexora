@@ -59,11 +59,20 @@ public sealed partial class ProfileController
         var profile=await OwnerProfile(id,ct);
         if(profile==null)return NotFound();
         var request=await db.Database.SqlQuery<string>($"SELECT state AS \"Value\" FROM studio_requests WHERE tenant_id={id}").SingleOrDefaultAsync(ct);
+        var bookings = await db.Database.SqlQuery<Booking>($"""
+            SELECT a.id AS "Id",a.due AS "Due",a.label AS "Label",a.status AS "Status",
+                a.duration_min AS "Duration",a.buffer_min AS "Buffer",a.amount AS "Total",
+                a.contact_phone AS "Phone",a.contact_email AS "Email",
+                COALESCE((SELECT sum(p.amount) FROM studio_records p WHERE p.appointment_id=a.id AND p.tenant_id={id} AND p.status='Paid'),0) AS "Paid",
+                (SELECT p.checkout FROM studio_records p WHERE p.appointment_id=a.id AND p.tenant_id={id} AND p.status='Pending') AS "Link",
+                (SELECT p.id FROM studio_records p WHERE p.appointment_id=a.id AND p.tenant_id={id} AND p.status='Pending') AS "Pending"
+            FROM studio_records a WHERE a.tenant_id={id} AND a.kind='Appointment' ORDER BY a.due
+            """).ToListAsync(ct);
         var records=await db.Database.SqlQuery<ToolRecord>($"""
             SELECT id AS "Id",kind AS "Kind",label AS "Label",due AS "Due",amount AS "Amount",status AS "Status"
             FROM studio_records WHERE tenant_id={id} ORDER BY due DESC LIMIT 500
             """).ToListAsync(ct);
-        return Ok(new {request,assigned=await Assigned(id,ct),records});
+        return Ok(new {bookings,request,assigned=await Assigned(id,ct),records});
     }
 
     [HttpPost("private/{active:bool}")]
@@ -98,7 +107,9 @@ public sealed partial class ProfileController
         return count==1?NoContent():Conflict();
     }
 
-    public sealed record Slot(DateTimeOffset Date);
+    public sealed record Booking(Guid Id, DateTimeOffset Due, string Label, string Status,
+        int Duration,int Buffer,decimal Total,string? Phone,string? Email,decimal Paid,string? Link,Guid? Pending);
+    public sealed record Slot(DateTimeOffset Date,int? Duration=null,int? Buffer=null);
     [HttpPost("slots")]
     public async Task<IActionResult> OpenSlot(Guid id,Slot input,CancellationToken ct)
     {
@@ -108,10 +119,23 @@ public sealed partial class ProfileController
         if(!plan.Enabled || (!plan.Booking && p.BusinessCategory.Code!="BRIDAL"))return Forbid();
         var date=input.Date.ToUniversalTime();
         if(date<DateTimeOffset.UtcNow || date>DateTimeOffset.UtcNow.AddYears(1) || date.Ticks%TimeSpan.TicksPerMinute!=0)return BadRequest();
+        var duration=input.Duration??120;
+        var buffer=input.Buffer??30;
+        if(duration is <15 or >720 || buffer is <0 or >360) return BadRequest();
+        await using var tx=await db.Database.BeginTransactionAsync(ct);
+        if(p.BusinessCategory.Code=="BRIDAL"){
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({id.ToString()},0))",ct);
+            var until=date.AddMinutes(duration+buffer);
+            if(await db.Database.SqlQuery<int>($"""
+                SELECT 1 AS "Value" FROM studio_records WHERE tenant_id={id} AND kind='Appointment' AND status<>'Cancelled'
+                    AND due<{until} AND due+(duration_min+buffer_min)*interval '1 minute'>{date}
+                """).AnyAsync(ct))return Conflict(new {error="Overlaps an existing slot or its travel buffer."});
+        }
         var count=await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO studio_records(id,tenant_id,kind,label,due,status)
-            VALUES({Guid.NewGuid()},{id},'Appointment','Available',{date},'Open') ON CONFLICT DO NOTHING
+            INSERT INTO studio_records(id,tenant_id,kind,label,due,status,duration_min,buffer_min)
+            VALUES({Guid.NewGuid()},{id},'Appointment','Available',{date},'Open',{duration},{buffer}) ON CONFLICT DO NOTHING
             """,ct);
+        await tx.CommitAsync(ct);
         return count==1?NoContent():Conflict(new {error="This time already exists."});
     }
 

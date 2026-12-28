@@ -373,7 +373,11 @@
         @if(!preview()){
 <div class="public-tools">@if(s.whatsAppUrl){<a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>}
 <a href="/dashboard">Owner login & edit →</a></div>
-@if(payment() && payable().length){
+@if(ticket()){
+<section class="box" aria-live="polite"><h3>Latest bridal booking · {{progress()==='Booked'?'Confirmed':progress()}}</h3>
+<p>Status updates every 30 seconds while this tab is open. Keep this tab for updates.</p>
+<button type="button" class="plain" (click)="refreshBooking()">Refresh booking status</button></section>}
+@if(payment() && payable().length && kind.code!=='BRIDAL'){
 <div class="box"><h3>Razorpay · test mode</h3><small>Demo payments only. No real orders.</small>
 <select aria-label="Test payment item" #payItem>@for(i of items();track i.id){@if(i.isAvailable && i.price && i.price>=1){<option [value]="i.id">{{i.name}} · ₹{{i.price}}</option>}}</select>
 <button class="btn" [disabled]="paying()" (click)="pay(payItem.value)">Open test checkout</button>
@@ -503,7 +507,7 @@
 <option value="">General enquiry only</option>
 @for(t of slots();track t.id){<option [value]="t.id">{{datetime(t.due)}}</option>}</select></label>}
 @if(['DOCTOR','THERAPY','PHYSIO'].includes(kind.code)){<p>Scheduling only. Do not include medical details.</p>}
-@if(booked()){<p role="status">{{kind.code==='BRIDAL'?'Request sent. Wait for artist confirmation.':'Appointment booked.'}}</p>}
+@if(booked()){<p role="status">{{kind.code==='BRIDAL'?'Check the booking status above for updates.':'Appointment booked.'}}</p>}
         <h4>{{ ta ? 'விசாரணை அனுப்பவும்' : 'Send an enquiry' }}</h4>
         <button
           type="button"

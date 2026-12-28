@@ -39,6 +39,56 @@ public sealed partial class ProfileController
         return Ok(new {url=uri.AbsoluteUri});
     }
 
+    public sealed record Charge(decimal Amount, decimal ExpectedPaid, bool Online);
+    [HttpPost("bridal/{booking:guid}/receipts")]
+    public async Task<IActionResult> Receipt(Guid id, Guid booking, Charge input,
+        [FromServices] IConfiguration config, [FromServices] IHttpClientFactory factory, CancellationToken ct)
+    {
+        var profile = await OwnerProfile(id,ct);
+        if(profile?.BusinessCategory.Code != "BRIDAL") return NotFound();
+        var plan = await access.MediaPlanAsync(profile.Tenant,ct);
+        if(!plan.Enabled || !plan.Payment) return Forbid();
+        var price = input.Amount;
+        if(price < 1 || price > 9999999 || decimal.Round(price,2)!=price) return BadRequest();
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var totals = await db.Database.SqlQuery<decimal>($"""
+            SELECT amount AS "Value" FROM studio_records WHERE tenant_id={id} AND id={booking}
+                AND kind='Appointment' AND status IN ('Booked','Completed') FOR UPDATE
+            """).ToListAsync(ct);
+        if(totals.Count!=1) return Conflict();
+        var paid = await db.Database.SqlQuery<decimal>($"""
+            SELECT COALESCE(sum(amount),0) AS "Value" FROM studio_records
+            WHERE tenant_id={id} AND appointment_id={booking} AND status IN ('Pending','Paid')
+            """).SingleAsync(ct);
+        if(paid!=input.ExpectedPaid || paid+price>totals[0]) return Conflict(new {error="Check balance and refresh the booking."});
+        if(await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM studio_records WHERE appointment_id={booking} AND status='Pending'").AnyAsync(ct))
+            return Conflict();
+        var payment=Guid.NewGuid();
+        string? provider=null, url=null;
+        if(input.Online)
+        {
+            using var client=Gateway(config,factory);
+            if(client==null)return BadRequest(new {error="Configure Razorpay test keys first."});
+            using var response=await client.PostAsJsonAsync("payment_links",new {
+                amount=(long)(price*100),currency="INR",reference_id=payment.ToString("N"),
+                description="Bridal appointment",accept_partial=false
+            },ct);
+            if(!response.IsSuccessStatusCode)return BadRequest(new {error="Test link creation failed."});
+            var link=await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+            if(!Uri.TryCreate(link.GetProperty("short_url").GetString(),UriKind.Absolute,out var uri) ||
+                uri.Scheme!="https" || uri.Host is not ("rzp.io" or "rzp.io.in" or "razorpay.com" or "rzp.to" or "rzp.in"))return StatusCode(502);
+            url=uri.AbsoluteUri;
+            provider=link.GetProperty("id").GetString();
+        }
+        var state=input.Online?"Pending":"Paid";
+        var label=(input.Online?"Test link":"Manual receipt")+" · "+booking.ToString("N")[..8];
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO studio_records(id,tenant_id,kind,label,due,amount,status,provider,appointment_id,checkout)
+            VALUES({payment},{id},'Payment',{label},now(),{price},{state},{provider},{booking},{url})
+            """,ct);
+        await tx.CommitAsync(ct);
+        return NoContent();
+    }
     private static HttpClient? Gateway(IConfiguration config,IHttpClientFactory factory)
     {
         var key=config["Razorpay:KeyId"];

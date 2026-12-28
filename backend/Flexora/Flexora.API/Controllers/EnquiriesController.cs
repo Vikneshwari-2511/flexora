@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.ComponentModel.DataAnnotations;
 using Flexora.Domain.Entities.Businesses;
 using Flexora.Domain.Enums;
@@ -12,7 +13,7 @@ namespace Flexora.API.Controllers;
 [ApiController, Authorize, Route("api/v1/enquiries/{id:guid}")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess access,
-    CurrentTenantService current) : ControllerBase
+    CurrentTenantService current, IDataProtectionProvider protection) : ControllerBase
 {
     public sealed class Submission
     {
@@ -72,14 +73,30 @@ public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess acces
             var status = bridal ? "Requested" : "Booked";
             var label = bridal ? $"{input.Name} · {input.Phone ?? input.Email} · {item?.Name} · {input.Venue} · {input.Ceremony}" : input.Name;
             var count=await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE studio_records SET status={status}, label={label}
+                UPDATE studio_records SET status={status}, label={label}, amount={(bridal ? (item?.Price ?? 0m) : 0m)},
+                contact_phone={(bridal ? input.Phone : null)},contact_email={(bridal ? input.Email : null)}
                 WHERE tenant_id={profile.TenantId} AND id={slot} AND kind='Appointment' AND status='Open' AND due>now()
                 """,ct);
             if(count!=1)return Conflict(new {error="Time unavailable. Refresh and select another slot."});
         }
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        if(input.SlotId is Guid booking && profile.BusinessCategory.Code=="BRIDAL")
+            return Ok(new {ticket=Tickets.Protect(booking.ToString(),TimeSpan.FromDays(365))});
         return NoContent();
+    }
+
+    private ITimeLimitedDataProtector Tickets => protection.CreateProtector("Flexora.BridalStatus.v1").ToTimeLimitedDataProtector();
+    public record TicketInput([Required,MaxLength(1024)] string Ticket);
+
+    [AllowAnonymous,HttpPost("~/api/v1/public/bridal-status")]
+    public async Task<IActionResult> BookingUpdate(TicketInput input,CancellationToken ct)
+    {
+        Guid booking;
+        try { if(!Guid.TryParse(Tickets.Unprotect(input.Ticket),out booking))return NotFound(); }
+        catch(System.Security.Cryptography.CryptographicException){return NotFound();}
+        var state=await db.Database.SqlQuery<string>($"SELECT status AS \"Value\" FROM studio_records WHERE id={booking} AND kind='Appointment'").SingleOrDefaultAsync(ct);
+        return state==null?NotFound():Ok(new {status=state});
     }
 
     [HttpGet]

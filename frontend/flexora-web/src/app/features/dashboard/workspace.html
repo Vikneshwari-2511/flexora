@@ -63,7 +63,7 @@
         </p>
       }
       @switch (tab()) {
-        @case ('Business tools') {<app-tools [title]="kind.label" [items]="catalogue().items.length" [enquiries]="inbox().total" [root]="root()" [category]="kind.code" [booking]="plan().enabled.includes('APPOINTMENT_BOOKING')" [advanced]="plan().enabled.includes('ADVANCED_ADMIN')" (changed)="reload()"/>}
+        @case ('Business tools') {<app-tools [payment]="plan().enabled.includes('ONLINE_PAYMENT')" [title]="kind.label" [items]="catalogue().items.length" [enquiries]="inbox().total" [root]="root()" [category]="kind.code" [booking]="plan().enabled.includes('APPOINTMENT_BOOKING')" [advanced]="plan().enabled.includes('ADVANCED_ADMIN')" (changed)="reload()"/>}
 @case ('Overview') {
           <div class="welcome">
             <div>

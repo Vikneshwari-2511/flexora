@@ -399,3 +399,20 @@ test('homepage preview and live discovery', async ({page}) => {
   await page.getByRole('button',{name:'Clear filters'}).click();
   await expect(search).toHaveValue('');
 });
+
+test('bridal artist confirms, records an advance and completes a demo booking', async ({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/demo/BRIDAL');
+  await page.getByLabel('Available start time').selectOption('0');
+  await page.getByPlaceholder('Chennai').fill('Chennai');
+  await page.getByPlaceholder('Wedding · 8 am').fill('Wedding 8am');
+  await page.getByText('Request booking',{exact:true}).click();
+  await page.getByText('Owner dashboard',{exact:true}).click();
+  await page.getByText('Confirm booking').click();
+  await page.getByLabel('Advance or balance').fill('3000');
+  await page.getByText('Record demo receipt').click();
+  await expect(page.getByText(/Balance ₹9000/)).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375);
+  await page.getByText('Complete appointment').click();
+  await expect(page.getByText(/Customer update preview.*Completed/)).toBeVisible();
+});

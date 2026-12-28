@@ -13,7 +13,7 @@
     </div>
     <a class="jump" routerLink="/" fragment="businesses">Find a local business ↓</a>
   </div>
-  <div class="atlas">
+  <div class="atlas" id="industries">
     <div class="atlas-head">
       <strong>Explore website designs</strong><span>{{ sectors.length }} industries</span>
     </div>
@@ -31,7 +31,40 @@
   </div>
 </section>
 <app-directory #demo />
-<app-helper />
+<app-helper #helper />
+<section id="how" class="wrap flow-section">
+  <div class="kicker"><i></i>How it works</div>
+  <h2>From an idea to <em>opening day.</em></h2>
+  <ol class="walk">
+    <li>
+      <b>01</b>
+      <h3>Choose your look</h3>
+      <p>
+        Preview three layouts for your industry. Try five pastel and five solid palettes on each
+        one.
+      </p>
+      <a routerLink="/" fragment="industries">Browse designs ↑</a>
+    </li>
+    <li>
+      <b>02</b>
+      <h3>Make it yours</h3>
+      <p>
+        Add your story, photos, prices and opening hours. Include a WhatsApp number for direct
+        enquiries.
+      </p>
+      <a routerLink="/" fragment="custom">Request a private design ↓</a>
+    </li>
+    <li>
+      <b>03</b>
+      <h3>Open for business</h3>
+      <p>
+        Confirm a demo plan, preview your site and publish. Share your link and follow up from your
+        inbox.
+      </p>
+      <a [routerLink]="target()">Start building ↗</a>
+    </li>
+  </ol>
+</section>
 <section class="tint" id="features">
   <div class="wrap">
     <div class="eyebrow"><i></i> Included in your website</div>
@@ -62,6 +95,36 @@
         <p>Keep questions together and track who needs a follow-up.</p>
       </article>
     </div>
+  </div>
+</section>
+<section id="custom" class="wrap editorial">
+  <div>
+    <div class="kicker"><i></i>Private designs</div>
+    <h2>Have a look <em>in mind?</em></h2>
+  </div>
+  <div>
+    <p>
+      In Business tools, send a short brief with an HTTPS link, HTML file or image. An admin reviews
+      your reference and can assign a private layout and accent colour to your website.
+    </p>
+    <p>Your reference stays out of the shared gallery. Uploaded HTML is never run.</p>
+    <a class="textlink" routerLink="/dashboard">Open owner dashboard ↗</a>
+  </div>
+</section>
+<section class="wrap flow-section" id="packages">
+  <div class="kicker"><i></i>Monthly packages</div>
+  <h2>Pick a <em>starting point.</em></h2>
+  <div class="tiers">
+    @for (plan of plans; track plan.name) {
+      <article>
+        <small>{{ plan.name }}</small>
+        <h3>₹{{ plan.price }}<span> / month</span></h3>
+        <p>{{ plan.copy }}</p>
+        <a routerLink="/" fragment="pricing" (click)="selected.set(plan.options.slice())"
+          >Customise {{ plan.name }} ↓</a
+        >
+      </article>
+    }
   </div>
 </section>
 <section id="pricing" class="wrap split">
@@ -118,3 +181,39 @@
     <p>No. Subscription changes are simulated. No card or payment is required.</p>
   </details>
 </section>
+<section id="about" class="wrap editorial">
+  <div>
+    <div class="kicker"><i></i>About Flexora by AGAM</div>
+    <h2>Room to <em>start small.</em></h2>
+  </div>
+  <div>
+    <p>
+      Some owners we spoke with wanted to try selling online before investing in a custom website.
+      That’s why Flexora starts with a simple monthly website.
+    </p>
+    <p>
+      Add tools when you need them. If you leave, you can export your profile, catalogue and
+      enquiries.
+    </p>
+  </div>
+</section>
+<section id="support" class="wrap closing">
+  <div>
+    <h2>Ready to build?</h2>
+    <p>Try a demo plan without a card, or ask our FAQ assistant for help.</p>
+  </div>
+  <div>
+    <a class="btn" [routerLink]="target()">Create my website ↗</a
+    ><button (click)="helper.open.set(true); helper.focusBox()">Ask Flexora</button>
+  </div>
+</section>
+<div class="wrap sitemap" role="navigation" aria-label="Footer links">
+  @for (group of groups; track group.name) {
+    <div>
+      <strong>{{ group.name }}</strong>
+      @for (link of group.links; track link[0]) {
+        <a routerLink="/" [fragment]="link[1]">{{ link[0] }}</a>
+      }
+    </div>
+  }
+</div>

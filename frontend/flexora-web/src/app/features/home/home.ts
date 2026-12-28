@@ -7,6 +7,53 @@ import { Helper } from '../../shared/helper';
 import { Api } from '../../core/api/api';
 @Component({ imports: [RouterLink, Directory, Helper, Emblem], templateUrl: './home.html' })
 export class Home {
+  plans = [
+    {
+      name: 'Website',
+      price: 199,
+      options: [],
+      copy: 'Owner editing, gallery, catalogue, enquiry form and WhatsApp link.',
+    },
+    {
+      name: 'Payments',
+      price: 298,
+      options: [2],
+      copy: 'Everything in Website plus Razorpay test checkout for priced items.',
+    },
+    {
+      name: 'Dashboard',
+      price: 397,
+      options: [0, 2],
+      copy: 'Everything in Payments plus activity filters, business metrics and payment summaries.',
+    },
+  ];
+  groups = [
+    {
+      name: 'Explore',
+      links: [
+        ['Website designs', 'industries'],
+        ['Business directory', 'businesses'],
+        ['How it works', 'how'],
+      ],
+    },
+    {
+      name: 'For owners',
+      links: [
+        ['Features', 'features'],
+        ['Private designs', 'custom'],
+        ['Packages', 'packages'],
+        ['Price calculator', 'pricing'],
+      ],
+    },
+    {
+      name: 'Flexora',
+      links: [
+        ['About us', 'about'],
+        ['Common questions', 'faq'],
+        ['Help centre', 'support'],
+      ],
+    },
+  ];
   sectors = sectors;
   api = inject(Api);
   target = computed(() => (this.api.email() ? '/dashboard' : '/register'));

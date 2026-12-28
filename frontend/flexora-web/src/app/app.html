@@ -4,13 +4,18 @@
       <a class="brand" routerLink="/"><img src="mark.svg" alt="" />Flexora<small>by AGAM</small></a>
       @if (router.url === '/' || router.url.startsWith('/#')) {
         <div class="links">
+          <a routerLink="/" fragment="how">How it works</a
+          ><a routerLink="/" fragment="features">Features</a>
           <a routerLink="/" fragment="businesses">Find a business</a
-          ><a routerLink="/" fragment="pricing">Pricing</a><a routerLink="/" fragment="faq">FAQs</a>
+          ><a routerLink="/" fragment="packages">Pricing</a
+          ><a routerLink="/" fragment="faq">FAQs</a>
         </div>
       }
       <div class="actions" [class.admin-nav]="api.email() && api.platformAdmin()">
         @if (api.email()) {
-          @if (api.platformAdmin()) { <a routerLink="/platform">Admin</a> }
+          @if (api.platformAdmin()) {
+            <a routerLink="/platform">Admin</a>
+          }
           <a routerLink="/dashboard">Dashboard</a
           ><button class="plain" (click)="logout()">Log out</button>
         } @else {
@@ -19,6 +24,14 @@
         }
       </div>
     </nav>
+    @if (router.url === '/' || router.url.startsWith('/#')) {
+      <div class="compact-nav wrap">
+        <a routerLink="/" fragment="industries">Designs</a
+        ><a routerLink="/" fragment="how">How it works</a
+        ><a routerLink="/" fragment="businesses">Directory</a
+        ><a routerLink="/" fragment="packages">Pricing</a><a routerLink="/" fragment="faq">FAQs</a>
+      </div>
+    }
   </header>
 }
 @if (error()) {

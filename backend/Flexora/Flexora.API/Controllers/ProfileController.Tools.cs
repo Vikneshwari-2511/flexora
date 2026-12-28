@@ -92,7 +92,7 @@ public sealed partial class ProfileController
         var count=await db.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE studio_records SET status={state} WHERE tenant_id={id} AND id={record} AND
             ((kind='Collection' AND status='Due' AND {state}='Collected') OR
-             (kind='Appointment' AND ((status='Open' AND {state}='Cancelled') OR
+             (kind='Appointment' AND ((status='Requested' AND {state} IN ('Booked','Cancelled')) OR (status='Open' AND {state}='Cancelled') OR
               (status='Booked' AND {state} IN ('Completed','Cancelled')))))
             """,ct);
         return count==1?NoContent():Conflict();
@@ -103,8 +103,9 @@ public sealed partial class ProfileController
     public async Task<IActionResult> OpenSlot(Guid id,Slot input,CancellationToken ct)
     {
         var p=await OwnerProfile(id,ct);
-        if(p==null || p.BusinessCategory.Code is not ("DOCTOR" or "THERAPY" or "PHYSIO"))return NotFound();
-        if(!(await access.MediaPlanAsync(p.Tenant,ct)).Booking)return Forbid();
+        if(p==null || p.BusinessCategory.Code is not ("BRIDAL" or "DOCTOR" or "THERAPY" or "PHYSIO"))return NotFound();
+        var plan = await access.MediaPlanAsync(p.Tenant,ct);
+        if(!plan.Enabled || (!plan.Booking && p.BusinessCategory.Code!="BRIDAL"))return Forbid();
         var date=input.Date.ToUniversalTime();
         if(date<DateTimeOffset.UtcNow || date>DateTimeOffset.UtcNow.AddYears(1) || date.Ticks%TimeSpan.TicksPerMinute!=0)return BadRequest();
         var count=await db.Database.ExecuteSqlInterpolatedAsync($"""

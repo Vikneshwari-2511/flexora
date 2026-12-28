@@ -21,6 +21,8 @@ public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess acces
         [MaxLength(16)] public string? Phone { get; init; }
         [Required, MaxLength(2000)] public required string Message { get; init; }
         public Guid? ItemId { get; init; }
+        [MaxLength(120)] public string? Venue { get; init; }
+        [MaxLength(120)] public string? Ceremony { get; init; }
         public Guid? SlotId { get; init; }
         public string? Website { get; init; }
     }
@@ -63,9 +65,14 @@ public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess acces
         await using var transaction=await db.Database.BeginTransactionAsync(ct);
         if(input.SlotId is Guid slot)
         {
-            if(!plan.Booking || profile.BusinessCategory.Code is not ("DOCTOR" or "THERAPY" or "PHYSIO"))return Forbid();
+            var bridal = profile.BusinessCategory.Code == "BRIDAL";
+            if(!bridal && (!plan.Booking || profile.BusinessCategory.Code is not ("DOCTOR" or "THERAPY" or "PHYSIO")))return Forbid();
+            if(bridal && (string.IsNullOrWhiteSpace(input.Venue) || string.IsNullOrWhiteSpace(input.Ceremony) || item?.IsAvailable == false))
+                return BadRequest(new {error="Enter venue, ceremony and ready-by time and select an available package."});
+            var status = bridal ? "Requested" : "Booked";
+            var label = bridal ? $"{input.Name} · {input.Phone ?? input.Email} · {item?.Name} · {input.Venue} · {input.Ceremony}" : input.Name;
             var count=await db.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE studio_records SET status='Booked', label={input.Name}
+                UPDATE studio_records SET status={status}, label={label}
                 WHERE tenant_id={profile.TenantId} AND id={slot} AND kind='Appointment' AND status='Open' AND due>now()
                 """,ct);
             if(count!=1)return Conflict(new {error="Time unavailable. Refresh and select another slot."});

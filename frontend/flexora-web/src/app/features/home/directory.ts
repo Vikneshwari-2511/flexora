@@ -53,6 +53,33 @@ interface Listing {
 })
 export class Directory {
   route = inject(ActivatedRoute);
+  events = signal<{ time: string; status: string; info: string }[]>([]);
+  offer(time: string) {
+    if (
+      !time ||
+      Date.parse(time) <= Date.now() ||
+      this.events().some((e) => e.time === time && e.status !== 'Cancelled')
+    )
+      return this.log('Choose a new future start time.');
+    this.events.update((a) =>
+      [...a, { time, status: 'Open', info: '' }].sort((a, b) => a.time.localeCompare(b.time)),
+    );
+    this.log('Offered ' + time);
+  }
+  updateEvent(n: number, status: string, info?: string) {
+    this.events.update((a) =>
+      a.map((e, i) => (i === n ? { ...e, status, info: info ?? e.info } : e)),
+    );
+    this.log(status + ' · ' + this.events()[n].time);
+  }
+  reserve(n: string, venue: string, ceremony: string, product: string) {
+    if (!n || this.events()[+n]?.status !== 'Open' || !venue.trim() || !ceremony.trim())
+      return this.log('Choose a slot and enter venue, ceremony and ready-by time.');
+    this.updateEvent(+n, 'Requested', [this.items()[+product].name, venue, ceremony].join(' · '));
+  }
+  toTop() {
+    window.scrollTo(0, 0);
+  }
   tour = !!this.route.snapshot.paramMap.get('code');
   level = signal(2);
   owner = signal(false);
@@ -204,7 +231,11 @@ export class Directory {
                 '.webp'
               : null,
           price:
-            this.selected().code === 'BAKERY' ? [this.shape() === 1 ? 125 : 850, 140, 95][i] : null,
+            this.selected().code === 'BAKERY'
+              ? [this.shape() === 1 ? 125 : 850, 140, 95][i]
+              : this.selected().code === 'BRIDAL'
+                ? [12000, 8500, 2500][i]
+                : null,
         })),
   );
   constructor() {
@@ -215,6 +246,14 @@ export class Directory {
         this.preview.set(true);
         this.owner.set(false);
         this.release();
+        this.events.set([]);
+        if (item.code === 'BRIDAL') {
+          const day = new Date();
+          day.setDate(day.getDate() + 7);
+          const stamp = new Intl.DateTimeFormat('sv-SE').format(day);
+          this.offer(stamp + 'T05:00');
+          this.offer(stamp + 'T15:00');
+        }
         this.requests.set(['Sample · ' + item.examples[0]]);
         this.done.set(0);
         this.paid.set(0);

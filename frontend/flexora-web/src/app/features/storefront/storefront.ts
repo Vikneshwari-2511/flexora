@@ -27,6 +27,17 @@ export class Storefront {
       location.assign(result.url)
     }catch(e){this.payError.set(problem(e))}finally{this.paying.set(false)}
   }
+  bridalBooking(root:HTMLElement){
+    const demo=document.getElementById('demo-booking');
+    if(this.preview() && demo)demo.scrollIntoView();
+    else this.browseBakery(root,'.contact-grid');
+  }
+  chooseSlot(id:string){
+    this.slot.set(id);
+    const selected=this.slots().find(t=>t.id===id);
+    this.details.set(!!selected && this.industry().code==='BRIDAL');
+    this.form.controls.date.setValue(selected?new Intl.DateTimeFormat('sv-SE',{timeZone:this.site().timeZone}).format(new Date(selected.due)):'');
+  }
   datetime(date:string){return new Date(date).toLocaleString()}
   api = inject(Api);
   tamil = signal(false);
@@ -168,7 +179,7 @@ export class Storefront {
       await this.api.post('public/' + this.site().slug + '/enquiries', {
         ...data,
         itemId: data.itemId || null,
-        slotId:this.slot()||null,
+        slotId:this.slot()||null,venue:this.slot()?detail:null,ceremony:this.slot()?extra:null,
         message:this.slot()?'Appointment '+this.slots().find(x=>x.id===this.slot())?.due+' · '+data.message:data.message,
       });
       this.booked.set(this.slot());this.slot.set('');this.form.reset();

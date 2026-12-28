@@ -36,6 +36,29 @@
     </div>
     @if (owner()) {
       <h2>{{ selected().task }}</h2>
+      @if (selected().code === 'BRIDAL') {
+        <div class="tour-list">
+          <article>
+            <h3>Artist calendar</h3>
+            <label>New start time<input #time type="datetime-local" /></label>
+            <button (click)="offer(time.value)">Offer slot</button>
+            @for (e of events(); track $index) {
+              <p>
+                <strong>{{ e.time.replace('T', ' ') }} · {{ e.status }}</strong> {{ e.info }}
+              </p>
+              @if (e.status === 'Requested') {
+                <button (click)="updateEvent($index, 'Booked')">Confirm booking</button>
+              }
+              @if (e.status === 'Booked') {
+                <button (click)="updateEvent($index, 'Completed')">Complete appointment</button>
+              }
+              @if (e.status !== 'Completed' && e.status !== 'Cancelled') {
+                <button (click)="updateEvent($index, 'Cancelled')">Cancel slot</button>
+              }
+            }
+          </article>
+        </div>
+      }
       <p>{{ selected().next }}</p>
       @if (level() === 2) {
         <div class="tour-list">
@@ -90,35 +113,10 @@
           <p>Actions you take in this demo appear here.</p>
         }
       }
-    } @else {
-      <div class="tour-list">
-        <article>
-          <h3>{{ selected().action }}</h3>
-          <label
-            >{{ selected().catalogue
-            }}<select #product>
-              @for (i of items(); track $index) {
-                <option [value]="$index">{{ i.name }} · ₹{{ i.price ?? 500 }}</option>
-              }
-            </select></label
-          >
-          <label>{{ selected().fields[0] }}<input #when type="date" /></label>
-          <label>Enquiry<input #msg maxlength="150" placeholder="Sample request" /></label>
-          <div class="tour-links">
-            <button (click)="ask(+product.value, when.value, msg.value, 'Enquiry')">
-              Send demo enquiry
-            </button>
-            <button (click)="ask(+product.value, when.value, msg.value, 'WhatsApp')">
-              Simulate WhatsApp
-            </button>
-            @if (level() > 0) {
-              <button (click)="pay(+product.value)">Simulate payment</button>
-            }
-          </div>
-        </article>
-      </div>
     }
-    <p role="status">{{ notice() }}</p>
+    @if (owner()) {
+      <p role="status">{{ notice() }}</p>
+    }
   </div>
 }
 @if (designCode() && !owner()) {
@@ -177,6 +175,61 @@
         <app-storefront [preview]="true" [site]="view()" [items]="items()" />
       </div>
     }
+  </section>
+}
+@if (tour && !owner()) {
+  <section class="wrap tour" id="demo-booking">
+    <div class="tour-list">
+      <article>
+        <h3>{{ selected().action }}</h3>
+        <label
+          >{{ selected().catalogue
+          }}<select #product>
+            @for (i of items(); track $index) {
+              <option [value]="$index">{{ i.name }} · ₹{{ i.price ?? 500 }}</option>
+            }
+          </select></label
+        >
+        @if (selected().code === 'BRIDAL') {
+          <label
+            >Available start time<select #slot>
+              <option value="">Select a time</option>
+              @for (e of events(); track $index) {
+                @if (e.status === 'Open') {
+                  <option [value]="$index">{{ e.time.replace('T', ' ') }}</option>
+                }
+              }
+            </select></label
+          >
+          <label>Venue<input #venue placeholder="Chennai" /></label
+          ><label
+            >Ceremony and ready-by time<input #eventInfo placeholder="Wedding · 8 am"
+          /></label>
+          <button
+            class="btn"
+            (click)="reserve(slot.value, venue.value, eventInfo.value, product.value)"
+          >
+            Request booking
+          </button>
+          <p>Switch to Owner dashboard to confirm a request.</p>
+        }
+        <label>{{ selected().fields[0] }}<input #when type="date" /></label>
+        <label>Enquiry<input #msg maxlength="150" placeholder="Sample request" /></label>
+        <div class="tour-links">
+          <button (click)="ask(+product.value, when.value, msg.value, 'Enquiry')">
+            Send demo enquiry
+          </button>
+          <button (click)="ask(+product.value, when.value, msg.value, 'WhatsApp')">
+            Simulate WhatsApp
+          </button>
+          @if (level() > 0) {
+            <button (click)="pay(+product.value)">Simulate payment</button>
+          }
+        </div>
+      </article>
+    </div>
+    <p role="status">{{ notice() }}</p>
+    <button (click)="owner.set(true); toTop()">Review in owner dashboard ↑</button>
   </section>
 }
 @if (!tour) {

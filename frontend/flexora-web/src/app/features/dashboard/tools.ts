@@ -77,7 +77,7 @@ interface Data {
             <article>
               Collected<strong>₹{{ sum('Collected') }}</strong>
             </article>
-          } @else if (['DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
+          } @else if (['BRIDAL','DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
             <article>
               Booked<strong>{{ count('Booked') }}</strong>
             </article>
@@ -162,9 +162,16 @@ interface Data {
       </button>
       <p>Outstanding ₹{{ sum('Due') }} · Collected ₹{{ sum('Collected') }}</p>
     }
-    @if (['DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
-      <h3>Appointment calendar</h3>
-      @if (booking()) {
+    @if (['BRIDAL','DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
+      <h3>{{category()==='BRIDAL'?'Bridal booking calendar':'Appointment calendar'}}</h3>
+@if(category()==='BRIDAL'){
+<p>Offer a start time for each event. Leave time for travel and preparation. Review the venue and ready-by time before confirming. Contact the bride directly with your decision.</p>
+<h4>Awaiting confirmation · {{count('Requested')}}</h4>
+@for(r of schedule();track r.id){
+<article class="box"><strong>{{r.due|date:'medium'}} · {{r.status}}</strong><p>{{r.label}}</p>
+@for(state of actions(r.status);track state){<button class="plain" [disabled]="busy()" (click)="save('records/'+r.id+'/'+state)">{{state==='Booked'?'Confirm booking':state==='Cancelled'?'Cancel':'Complete'}}</button>}</article>
+}@empty{<p>No active bookings.</p>}}
+      @if (booking() || category()==='BRIDAL') {
         <label
           >New time · {{ zone }}<input #slot (input)="error.set('')" type="datetime-local"
         /></label>
@@ -244,6 +251,7 @@ export class Tools {
   enquiries = input(0);
   term = signal('');
   status = signal('');
+  schedule=computed(()=>(this.data()?.records??[]).filter(r=>['Requested','Booked','Open'].includes(r.status)).sort((a,b)=>Date.parse(a.due)-Date.parse(b.due)));
   statuses = computed(() => Array.from(new Set(this.data()?.records.map((r) => r.status))).sort());
   visible = computed(() =>
     (this.data()?.records ?? []).filter(
@@ -258,6 +266,7 @@ export class Tools {
   );
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   actions(s: string) {
+    if(s==='Requested')return ['Booked','Cancelled'];
     return s === 'Booked'
       ? ['Completed', 'Cancelled']
       : s === 'Due'

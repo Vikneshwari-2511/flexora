@@ -120,6 +120,6 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
         var site = PublicFields(profile, plan.Limit,false,await Assigned(profile.TenantId,ct));
         if (!includeCatalogue) return Ok(site);
         var items = await PublishedItems(profile.TenantId, plan.CatalogueLimit, ct);
-        return Ok(new { site, payment=plan.Payment, slots=plan.Booking && profile.BusinessCategory.Code is ("DOCTOR" or "THERAPY" or "PHYSIO") ?await Slots(profile.TenantId,ct):[], items = items.Select(i => Card(i, $"/api/v1/public/{key}/catalogue")) });
+        return Ok(new { site, payment=plan.Payment, slots=profile.BusinessCategory.Code=="BRIDAL" || plan.Booking && profile.BusinessCategory.Code is ("DOCTOR" or "THERAPY" or "PHYSIO") ?await Slots(profile.TenantId,ct):[], items = items.Select(i => Card(i, $"/api/v1/public/{key}/catalogue")) });
     }
 }

@@ -600,3 +600,105 @@ body:has(.launch) header .btn,
   font-weight: 400;
   color: #435d55;
 }
+
+.store[data-sector='BRIDAL'] .bridal-stage {
+  display: grid;
+  grid-template-columns: 1fr 44%;
+  align-items: center;
+  padding: 5%;
+  gap: 5%;
+  background: linear-gradient(125deg, #fff7ed, color-mix(in srgb, var(--accent) 17%, #fff7ef));
+  color: #4a2634;
+  border-radius: 28px;
+  overflow: hidden;
+}
+.bridal-stage .bridal-text h1 {
+  font:
+    clamp(42px, 6vw, 92px)/1.02 'Young Serif',
+    serif;
+  color: #492331;
+  letter-spacing: -0.055em;
+  overflow-wrap: anywhere;
+  margin: 22px 0;
+}
+.bridal-text em {
+  font:
+    italic clamp(28px, 3vw, 46px)/1.12 'Instrument Serif',
+    serif;
+  color: #7a3247;
+}
+.bridal-text small {
+  letter-spacing: 0.13em;
+  color: #763042;
+}
+.bridal-art {
+  background: #843b4f;
+  border-radius: 50% 50% 3% 3%;
+  overflow: hidden;
+  aspect-ratio: 360/440;
+  outline: 1px solid #ad784d;
+  outline-offset: 7px;
+}
+.bridal-art img,
+.bridal-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bridal-actions,
+.bridal-path {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 26px;
+}
+.bridal-actions button {
+  padding: 14px 20px;
+  border: 1px solid #763042;
+  border-radius: 36px;
+  color: #763042;
+  background: transparent;
+}
+.bridal-actions button:first-child,
+.bridal-path {
+  background: #612b3c;
+  color: #fff5de;
+}
+.bridal-path {
+  padding: 22px 5%;
+  justify-content: space-between;
+  border-radius: 14px;
+  font-size: 15px;
+}
+[data-layout='Studio'] .bridal-stage .bridal-art {
+  order: -1;
+  border-radius: 6%;
+}
+[data-layout='Market'] .bridal-stage .bridal-art {
+  border-radius: 50%;
+  aspect-ratio: 1;
+}
+@media (max-width: 720px) {
+  .store[data-sector='BRIDAL'] .bridal-stage {
+    grid-template-columns: 100%;
+    gap: 24px;
+    padding: 26px 18px;
+  }
+  .bridal-art {
+    order: -1;
+    width: 76%;
+    margin: auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bridal-stage > * {
+    animation: arrive 0.8s both;
+  }
+  .bridal-art img {
+    transition: transform 1s;
+  }
+  .bridal-art:hover img {
+    transform: scale(1.06);
+  }
+}

@@ -121,15 +121,6 @@
             {{ ta ? 'பட்டியல்' : 'Menu' }}
           </button>
         }
-        @if(!preview()){
-<div class="public-tools">@if(s.whatsAppUrl){<a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>}
-<a href="/dashboard">Owner login & edit →</a></div>
-@if(payment() && payable().length){
-<div class="box"><h3>Razorpay · test mode</h3><small>Demo payments only. No real orders.</small>
-<select aria-label="Test payment item" #payItem>@for(i of items();track i.id){@if(i.isAvailable && i.price && i.price>=1){<option [value]="i.id">{{i.name}} · ₹{{i.price}}</option>}}</select>
-<button class="btn" [disabled]="paying()" (click)="pay(payItem.value)">Open test checkout</button>
-@if(payError()){<p role="alert">{{payError()}}</p>}</div>}
-}
   @if (s.galleryUrls.length) {
           <button type="button" (click)="browseBakery(root, '.photos')">
             {{ ta ? 'படங்கள்' : 'Gallery' }}
@@ -312,6 +303,36 @@
         </div>
       </div>
     </section>
+  } @else if(kind.code==='BRIDAL'){
+<section class="bridal-stage">
+<div class="bridal-text">
+@if(s.logoUrl){<img width="64" [src]="s.logoUrl" alt=""/>}
+<small>BRIDAL MAKEUP · {{s.address?.city || 'BY APPOINTMENT'}}</small>
+<h1>{{s.name}}</h1><em>{{s.headline || 'Your wedding day, your way.'}}</em>
+<p>{{s.description}}</p>
+<div class="bridal-actions">
+<button (click)="bridalBooking(root)">Check availability ↓</button>
+@if(items().length){<button (click)="browseBakery(root,'.products')">View packages</button>}
+@if(s.galleryUrls.length){<button (click)="browseBakery(root,'.photos')">Portfolio</button>}
+</div></div>
+<div class="bridal-art">
+@if(s.bannerUrl || s.galleryUrls[0] || s.logoUrl;as portrait){<img [src]="portrait" [alt]="s.name"/>}
+@else{
+<svg viewBox="0 0 360 440" aria-hidden="true">
+<circle cx="180" cy="210" r="154" fill="#ebc698"/><circle cx="180" cy="210" r="141" fill="none" stroke="#fff3d9"/>
+<path fill="#45212b" d="M71 260Q32 76 182 72Q311 90 280 239Q366 337 291 440H48Z"/>
+<path fill="#b46749" d="M119 213Q182 259 228 210L226 292L288 320L155 406L72 331L123 284Z"/>
+<path fill="#dc926d" d="M104 166Q161 152 182 102Q206 153 259 160L243 228Q222 284 171 280Q125 267 109 221Z"/>
+<g stroke="#52202a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M119 184Q143 170 160 186M196 185Q219 171 240 182M121 197Q144 213 160 195M198 195Q217 212 239 193M179 203L171 224L181 226"/></g>
+<path fill="#9b2743" d="M151 241Q169 235 177 239Q184 234 201 240Q177 263 151 241"/>
+<circle cx="180" cy="176" r="5" fill="#922039"/>
+<path fill="#9d2c45" d="M0 440V382Q9 330 104 297L173 364L241 292Q323 304 360 387V440Z"/>
+<g fill="none" stroke="#f9d48b" stroke-width="7"><path d="M181 84V142M115 296Q171 359 235 294M100 304Q173 385 248 299M270 302L107 440M278 307L125 440"/>
+<path stroke-dasharray="1 11" stroke-linecap="round" d="M181 115Q106 122 86 192M181 115Q255 125 273 193"/></g>
+<g fill="#ffda89"><path d="M180 126l12 20-12 15-12-15zM101 214l17 41H84ZM253 215l20 40h-39Z"/></g>
+<g fill="#fff1da"><circle cx="80" cy="129" r="21"/><circle cx="96" cy="98" r="20"/><circle cx="121" cy="80" r="18"/></g></svg>}
+</div></section>
+<div class="bridal-path"><span>01 · Choose a look</span><span>02 · Share your venue & time</span><span>03 · Wait for artist confirmation</span></div>
   } @else {
     <div class="cover" [class.has-photo]="s.bannerUrl">
       @if (s.bannerUrl) {
@@ -349,6 +370,15 @@
       </div>
     </div>
   }
+        @if(!preview()){
+<div class="public-tools">@if(s.whatsAppUrl){<a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>}
+<a href="/dashboard">Owner login & edit →</a></div>
+@if(payment() && payable().length){
+<div class="box"><h3>Razorpay · test mode</h3><small>Demo payments only. No real orders.</small>
+<select aria-label="Test payment item" #payItem>@for(i of items();track i.id){@if(i.isAvailable && i.price && i.price>=1){<option [value]="i.id">{{i.name}} · ₹{{i.price}}</option>}}</select>
+<button class="btn" [disabled]="paying()" (click)="pay(payItem.value)">Open test checkout</button>
+@if(payError()){<p role="alert">{{payError()}}</p>}</div>}
+}
   @if (s.galleryUrls.length) {
     <section class="photos">
       <h3>{{ ta ? 'புகைப்படங்கள்' : 'Gallery' }}</h3>
@@ -469,11 +499,11 @@
     } @else {
       <form class="box" [formGroup]="form" (ngSubmit)="send()">
 @if(slots().length && !booked()){
-<label>Book an appointment · your local time<select [value]="slot()" (change)="slot.set($any($event.target).value);details.set(false)">
+<label>{{kind.code==='BRIDAL'?'Request a bridal slot':'Book an appointment'}} · your local time<select [value]="slot()" (change)="chooseSlot($any($event.target).value)">
 <option value="">General enquiry only</option>
 @for(t of slots();track t.id){<option [value]="t.id">{{datetime(t.due)}}</option>}</select></label>}
 @if(['DOCTOR','THERAPY','PHYSIO'].includes(kind.code)){<p>Scheduling only. Do not include medical details.</p>}
-@if(booked()){<p role="status">Appointment booked.</p>}
+@if(booked()){<p role="status">{{kind.code==='BRIDAL'?'Request sent. Wait for artist confirmation.':'Appointment booked.'}}</p>}
         <h4>{{ ta ? 'விசாரணை அனுப்பவும்' : 'Send an enquiry' }}</h4>
         <button
           type="button"
@@ -487,7 +517,7 @@
           <fieldset class="request-fields">
             <legend>{{ kind.action }}</legend>
             <label
-              >{{ kind.fields[0] }}<input id="request-date" type="date" formControlName="date"
+              >{{ kind.fields[0] }}<input [readOnly]="!!slot()" id="request-date" type="date" formControlName="date"
             /></label>
             <label
               >{{ kind.fields[1]
@@ -557,7 +587,7 @@
         @if (sent()) {
           <p role="status">{{ ta ? 'விசாரணை அனுப்பப்பட்டது.' : 'Enquiry sent to ' + s.name + '.' }}</p>
         }
-        <button class="btn" [disabled]="busy()">{{ ta ? 'அனுப்பவும்' : 'Send enquiry' }} →</button>
+        <button class="btn" [disabled]="busy()">{{ ta ? 'அனுப்பவும்' : slot() && kind.code==='BRIDAL'?'Request booking':'Send enquiry' }} →</button>
       </form>
     }
   </div>

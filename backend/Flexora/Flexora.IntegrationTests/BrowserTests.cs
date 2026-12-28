@@ -260,7 +260,7 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.Created, (await owner.PostAsJsonAsync(path, cake)).StatusCode);
     }
 
-    private static async Task VerifyWebsite(HttpClient owner, HttpClient other, HttpClient visitor,
+    private static async Task VerifyWebsite(HttpClient bridalGuest, HttpClient owner, HttpClient other, HttpClient visitor,
         FlexoraDbContext db, Guid id, string slug, Guid categoryId, string login)
     {
         var path = $"{Business}/{id}/profile";
@@ -349,6 +349,18 @@ public sealed class BrowserTests
         await RefreshAsync(visitor);
         (await visitor.PostAsJsonAsync(site + "/enquiries", appointment)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await visitor.PostAsJsonAsync(site + "/enquiries", appointment)).StatusCode);
+        await SwitchCategory("BRIDAL");
+        var bridalTime = date.AddDays(3);
+        (await owner.PostAsJsonAsync(path + "/slots", new { date = bridalTime })).EnsureSuccessStatusCode();
+        var bridalPage = await visitor.GetFromJsonAsync<JsonElement>(site + "?includeCatalogue=true");
+        var bridalId = Assert.Single(bridalPage.GetProperty("slots").EnumerateArray()).GetProperty("id").GetGuid();
+        var bridal = new { name="Demo bride",phone="+919000000001",message="Trial",slotId=bridalId,venue="Chennai",ceremony="Wedding 10am" };
+        await RefreshAsync(bridalGuest);
+        (await bridalGuest.PostAsJsonAsync(site + "/enquiries", bridal)).EnsureSuccessStatusCode();
+        var bookingPath = path + "/records/" + bridalId;
+        Assert.Equal(HttpStatusCode.Conflict,(await owner.PostAsync(bookingPath + "/Completed",null)).StatusCode);
+        (await owner.PostAsync(bookingPath + "/Booked",null)).EnsureSuccessStatusCode();
+        (await owner.PostAsync(bookingPath + "/Completed",null)).EnsureSuccessStatusCode();
         await SwitchCategory("FINANCE");
         (await owner.PostAsJsonAsync(path + "/collections", new { label = "Synthetic invoice", date, amount = 120 })).EnsureSuccessStatusCode();
         var records = await owner.GetFromJsonAsync<JsonElement>(path + "/tools");
@@ -500,13 +512,15 @@ public sealed class BrowserTests
             settings["Platform:AdminUserId"] = null;
             Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(platform)).StatusCode);
             Assert.Equal(12, Directory.GetFiles(Path.Combine(root.FullName, id.ToString("N"))).Length);
-            await VerifyWebsite(owner, other, visitor, db, id, slug, category.Id, email);
+            using var guestServer = factory.WithWebHostBuilder(_ => { });
+            using var bridalGuest = guestServer.CreateClient(options);
+            await VerifyWebsite(bridalGuest, owner, other, visitor, db, id, slug, category.Id, email);
             var attempts = new List<HttpStatusCode>();
             for (int n = 0; n < 11; n++)
                 attempts.Add((await visitor.PostAsJsonAsync($"/api/v1/public/{slug}/enquiries",
                     new { name = "Guest", message = "Hello", website = "spam" })).StatusCode);
             Assert.Contains(HttpStatusCode.TooManyRequests, attempts);
-            Assert.Equal(3, await db.Enquiries.IgnoreQueryFilters().CountAsync(e => e.TenantId == id));
+            Assert.Equal(4, await db.Enquiries.IgnoreQueryFilters().CountAsync(e => e.TenantId == id));
             Assert.Equal(9, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, false));

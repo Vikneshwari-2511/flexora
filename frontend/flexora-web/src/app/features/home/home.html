@@ -11,6 +11,7 @@
       <a class="btn" [routerLink]="target()">Build my website <span>↗</span></a
       ><a class="textlink" routerLink="/" fragment="pricing">Explore pricing ↓</a>
     </div>
+    <a class="jump" routerLink="/" fragment="try-demo">Try an owner dashboard ↓</a><br />
     <a class="jump" routerLink="/" fragment="businesses">Find a local business ↓</a>
   </div>
   <div class="atlas" id="industries">
@@ -28,6 +29,26 @@
         </button>
       }
     </div>
+  </div>
+</section>
+<section id="try-demo" class="wrap tour">
+  <div class="kicker">Before you subscribe</div>
+  <h2>Try both sides of <em>your business.</em></h2>
+  <p>
+    Explore a sample website, send an enquiry and manage it in the owner dashboard. No account
+    required.
+  </p>
+  <div class="tour-list demo-groups">
+    @for (group of demoGroups; track group.name) {
+      <article>
+        <h3>{{ group.name }}</h3>
+        @for (s of group.items; track s.code) {
+          <a [routerLink]="['/demo', s.code]"
+            ><span>{{ s.label }} →</span><small>{{ s.sample }} · Sample</small></a
+          >
+        }
+      </article>
+    }
   </div>
 </section>
 <app-directory #demo />

@@ -55,6 +55,14 @@ export class Home {
     },
   ];
   sectors = sectors;
+  demoGroups = [
+    { name: 'Food', codes: ['BAKERY', 'ICE'] },
+    { name: 'Bridal & jewellery', codes: ['BRIDAL', 'JEWEL', 'RENTAL'] },
+    { name: 'Travel & bikes', codes: ['TRAVEL', 'BIKE'] },
+    { name: 'Healthcare', codes: ['DOCTOR', 'THERAPY', 'PHYSIO'] },
+    { name: 'Finance', codes: ['FINANCE'] },
+    { name: 'Other services', codes: ['OTHER'] },
+  ].map((g) => ({ name: g.name, items: sectors.filter((s) => g.codes.includes(s.code)) }));
   api = inject(Api);
   target = computed(() => (this.api.email() ? '/dashboard' : '/register'));
   extras = [

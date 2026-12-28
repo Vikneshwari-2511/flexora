@@ -1,5 +1,5 @@
 import { Component, signal, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Api, problem } from '../../core/api/api';
 import { sectors, layouts, themes, sector } from '../../core/services/industries';
 import { Emblem } from '../../shared/illustration';
@@ -52,6 +52,65 @@ interface Listing {
   templateUrl: './directory.html',
 })
 export class Directory {
+  route = inject(ActivatedRoute);
+  tour = !!this.route.snapshot.paramMap.get('code');
+  level = signal(2);
+  owner = signal(false);
+  paid = signal(0);
+  done = signal(0);
+  notice = signal('');
+  title = signal('');
+  line = signal('');
+  images = signal<string[]>([]);
+  requests = signal<string[]>([]);
+  history = signal<string[]>([]);
+  log(text: string) {
+    this.notice.set(text);
+    this.history.update((a) => [text, ...a]);
+  }
+  ask(n: number, date: string, msg: string, channel: string) {
+    const text = channel + ' · ' + this.items()[n].name + ' ' + date + ' ' + msg.trim();
+    this.requests.update((a) => [text, ...a]);
+    this.log('Added to demo inbox · ' + text);
+  }
+  pay(n: number) {
+    const i = this.items()[n],
+      amount = i.price ?? 500;
+    this.paid.update((v) => v + amount);
+    this.log('Demo payment · ' + i.name + ' · ₹' + amount);
+  }
+  finish(n: number) {
+    this.log('Completed · ' + this.requests()[n]);
+    this.requests.update((a) => a.filter((_, i) => i !== n));
+    this.done.update((v) => v + 1);
+  }
+  rename(name: string, line: string) {
+    this.title.set(name.trim());
+    this.line.set(line.trim());
+    this.owner.set(false);
+    this.log('Preview updated');
+  }
+  photos(e: Event) {
+    for (const file of Array.from((e.target as HTMLInputElement).files ?? [])) {
+      if (['image/png', 'image/webp', 'image/jpeg'].includes(file.type))
+        this.images.update((a) => [...a, URL.createObjectURL(file)]);
+    }
+  }
+  release() {
+    this.images().forEach((url) => URL.revokeObjectURL(url));
+    this.images.set([]);
+  }
+  view = computed(() => ({
+    ...this.sample(),
+    name: this.title() || this.sample().name,
+    headline: this.line() || this.sample().headline,
+    galleryUrls: this.images(),
+  }));
+  groups = computed(() =>
+    this.sectors
+      .map((s) => ({ s, entries: this.listing().filter((b) => b.code === s.code) }))
+      .filter((g) => g.entries.length),
+  );
   api = inject(Api);
   sectors = sectors;
   themes = themes;
@@ -76,7 +135,10 @@ export class Directory {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.load(), 300);
   }
-  ngOnDestroy() { clearTimeout(this.timer); }
+  ngOnDestroy() {
+    this.release();
+    clearTimeout(this.timer);
+  }
   sample = computed<Site>(() => {
     const s = this.selected(),
       crumb = s.code === 'BAKERY' && this.shape() === 2,
@@ -146,6 +208,23 @@ export class Directory {
         })),
   );
   constructor() {
+    if (this.tour) {
+      this.route.paramMap.subscribe((params) => {
+        const item = sector(params.get('code') ?? 'OTHER');
+        this.designCode.set(item.code);
+        this.preview.set(true);
+        this.owner.set(false);
+        this.release();
+        this.requests.set(['Sample · ' + item.examples[0]]);
+        this.done.set(0);
+        this.paid.set(0);
+        this.title.set('');
+        this.line.set('');
+        this.notice.set('');
+        this.history.set([]);
+      });
+      return;
+    }
     void this.load();
   }
   async load(page = 1) {

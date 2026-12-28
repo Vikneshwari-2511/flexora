@@ -1,26 +1,154 @@
-@if (designCode()) {
+@if (tour) {
+  <div class="wrap tour">
+    <a routerLink="/" fragment="businesses">← Back to Flexora</a>
+    <div class="tour-head">
+      <small>Interactive demo · {{ selected().label }}</small>
+      <h1>{{ view().name }}</h1>
+      <p>{{ selected().line }}</p>
+      <p>
+        Try both sides before subscribing. Use sample data only. No messages or payments leave this
+        demo. Refresh to reset.
+      </p>
+      <div class="tour-links">
+        @for (plan of ['A · Website', 'B · Payments', 'C · Full dashboard']; track plan) {
+          <button
+            [attr.aria-pressed]="level() === $index"
+            (click)="level.set($index); notice.set('')"
+          >
+            {{ plan }}
+          </button>
+        }
+      </div>
+      <p>
+        Website, enquiry form, WhatsApp and owner editing
+        @if (level() > 0) {
+          · Simulated checkout
+        }
+        @if (level() === 2) {
+          · Reports and activity
+        }
+      </p>
+      <div class="tour-links">
+        <button [attr.aria-pressed]="!owner()" (click)="owner.set(false)">Customer website</button>
+        <button [attr.aria-pressed]="owner()" (click)="owner.set(true)">Owner dashboard</button>
+        <a routerLink="/" fragment="packages">Compare pricing ↗</a>
+      </div>
+    </div>
+    @if (owner()) {
+      <h2>{{ selected().task }}</h2>
+      <p>{{ selected().next }}</p>
+      @if (level() === 2) {
+        <div class="tour-list">
+          <article>
+            Open requests
+            <h3>{{ requests().length }}</h3>
+          </article>
+          <article>
+            Completed
+            <h3>{{ done() }}</h3>
+          </article>
+          <article>
+            Demo receipts
+            <h3>₹{{ paid() }}</h3>
+          </article>
+        </div>
+      }
+      <div class="tour-list">
+        <article>
+          <h3>Edit website</h3>
+          <label>Business name<input #nm [value]="sample().name" maxlength="70" /></label>
+          <label>Headline<input #hl [value]="sample().headline" maxlength="120" /></label>
+          <label
+            >Gallery photos<input
+              type="file"
+              multiple
+              accept="image/png,image/jpeg,image/webp"
+              (change)="photos($event)"
+          /></label>
+          <p>{{ images().length }} photos added</p>
+          <button class="btn" (click)="rename(nm.value, hl.value)">Save & preview</button>
+        </article>
+        <article>
+          <h3>Enquiry inbox</h3>
+          @for (q of requests(); track $index) {
+            <p>{{ q }}</p>
+            <button (click)="finish($index)">Mark complete</button>
+          } @empty {
+            <p>No open requests. Try sending one from the customer website.</p>
+          }
+          @if (level() > 0) {
+            <h3>Payments</h3>
+            <p>Simulated · ₹{{ paid() }} received</p>
+          }
+        </article>
+      </div>
+      @if (level() === 2) {
+        <h3>Activity</h3>
+        @for (line of history(); track $index) {
+          <p>{{ line }}</p>
+        } @empty {
+          <p>Actions you take in this demo appear here.</p>
+        }
+      }
+    } @else {
+      <div class="tour-list">
+        <article>
+          <h3>{{ selected().action }}</h3>
+          <label
+            >{{ selected().catalogue
+            }}<select #product>
+              @for (i of items(); track $index) {
+                <option [value]="$index">{{ i.name }} · ₹{{ i.price ?? 500 }}</option>
+              }
+            </select></label
+          >
+          <label>{{ selected().fields[0] }}<input #when type="date" /></label>
+          <label>Enquiry<input #msg maxlength="150" placeholder="Sample request" /></label>
+          <div class="tour-links">
+            <button (click)="ask(+product.value, when.value, msg.value, 'Enquiry')">
+              Send demo enquiry
+            </button>
+            <button (click)="ask(+product.value, when.value, msg.value, 'WhatsApp')">
+              Simulate WhatsApp
+            </button>
+            @if (level() > 0) {
+              <button (click)="pay(+product.value)">Simulate payment</button>
+            }
+          </div>
+        </article>
+      </div>
+    }
+    <p role="status">{{ notice() }}</p>
+  </div>
+}
+@if (designCode() && !owner()) {
   <section class="wrap discovery" aria-label="Design gallery">
     <div id="designs" tabindex="-1" class="sample-bar">
       <div>
         <label
           >Sample designs
-          <select
-            aria-label="Preview industry"
-            [value]="selected().code"
-            (change)="openDesign($any($event.target).value)"
-          >
-            @for (s of sectors; track s.code) {
-              <option [value]="s.code" [selected]="s.code === selected().code">
-                {{ s.label }}
-              </option>
-            }
-          </select></label
-        >
+          @if (!tour) {
+            <select
+              aria-label="Preview industry"
+              [value]="selected().code"
+              (change)="openDesign($any($event.target).value)"
+            >
+              @for (s of sectors; track s.code) {
+                <option [value]="s.code" [selected]="s.code === selected().code">
+                  {{ s.label }}
+                </option>
+              }
+            </select>
+          }
+        </label>
         <h3>{{ selected().label }} · 3 designs, 5 solids + 5 pastels each</h3>
       </div>
-      <button class="btn" [attr.aria-expanded]="preview()" (click)="preview.set(!preview())">
-        {{ preview() ? 'Close preview' : 'Explore designs' }}
-      </button>
+      @if (!tour) {
+        <a class="btn" [routerLink]="['/demo', selected().code]">Try website & dashboard ↗</a>
+        <button class="btn" [attr.aria-expanded]="preview()" (click)="preview.set(!preview())">
+          {{ preview() ? 'Close preview' : 'Explore designs' }}
+        </button>
+      }
     </div>
     @if (preview()) {
       <div class="sample">
@@ -46,52 +174,57 @@
           }
         </div>
         <small>Example only · This business is fictional.</small>
-        <app-storefront [preview]="true" [site]="sample()" [items]="items()" />
+        <app-storefront [preview]="true" [site]="view()" [items]="items()" />
       </div>
     }
   </section>
 }
-<section class="wrap discovery" id="businesses">
-  <div class="eyebrow"><i></i> Published websites</div>
-  <h2>Discover <em>local businesses.</em></h2>
-  <div class="browse">
-    <div>
-      <strong>{{ category() ? selected().label : 'All businesses' }}</strong>
-      @if (category() || term) {
-        <button class="textlink" (click)="choose('')">Clear filters</button>
+@if (!tour) {
+  <section class="wrap discovery" id="businesses">
+    <div class="eyebrow"><i></i> Published websites</div>
+    <h2>Discover <em>local businesses.</em></h2>
+    <div class="browse">
+      <div>
+        <strong>{{ category() ? sector(category()).label : 'All businesses' }}</strong>
+        @if (category() || term) {
+          <button class="textlink" (click)="choose('')">Clear filters</button>
+        }
+      </div>
+      <form (submit)="$event.preventDefault(); load()">
+        <input
+          aria-label="Find a business"
+          placeholder="Search by name"
+          maxlength="100"
+          [value]="term"
+          (input)="search($any($event.target).value)"
+        />
+        <button class="btn">Search</button>
+      </form>
+    </div>
+    <div class="industries">
+      @for (s of sectors; track s.code) {
+        <button [attr.aria-pressed]="category() === s.code" (click)="choose(s.code)">
+          <app-emblem class="category-icon" [code]="s.code" /><span>{{ s.label }}</span>
+        </button>
       }
     </div>
-    <form (submit)="$event.preventDefault(); load()">
-      <input
-        aria-label="Find a business"
-        placeholder="Search by name"
-        maxlength="100"
-        [value]="term"
-        (input)="search($any($event.target).value)"
-      />
-      <button class="btn">Search</button>
-    </form>
-  </div>
-  <div class="industries">
-    @for (s of sectors; track s.code) {
-      <button [attr.aria-pressed]="category() === s.code" (click)="choose(s.code)">
-        <app-emblem class="category-icon" [code]="s.code" /><span>{{ s.label }}</span>
-      </button>
-    }
-  </div>
-  @if (busy()) {
-    <progress aria-label="Finding businesses"></progress>
-  } @else if (error()) {
-    <p role="alert">{{ error() }} <button (click)="load()">Try again</button></p>
-  } @else {
-    <div class="business-grid" aria-live="polite">
-      @for (b of listing(); track b.slug) {
-        <a [routerLink]="['/site', b.slug]" [style.--accent]="b.brandColor">
-          <app-emblem [code]="b.code" /><small>{{ b.category }}</small>
-          <h3>{{ b.name }}</h3>
-          <p>{{ b.headline }}</p>
-          <span>Visit website ↗</span>
-        </a>
+    @if (busy()) {
+      <progress aria-label="Finding businesses"></progress>
+    } @else if (error()) {
+      <p role="alert">{{ error() }} <button (click)="load()">Try again</button></p>
+    } @else {
+      @for (group of groups(); track group.s.code) {
+        <h3 class="listing-heading">{{ group.s.label }}</h3>
+        <div class="business-grid">
+          @for (b of group.entries; track b.slug) {
+            <a [routerLink]="['/business', b.slug]" [style.--accent]="b.brandColor">
+              <app-emblem [code]="b.code" /><small>{{ b.category }}</small>
+              <h3>{{ b.name }}</h3>
+              <p>{{ b.headline }}</p>
+              <span>View business →</span>
+            </a>
+          }
+        </div>
       } @empty {
         <p class="empty-directory">
           {{
@@ -101,12 +234,12 @@
           }}
         </p>
       }
-    </div>
-    @if (page() > 1 || more()) {
-      <div class="tools">
-        <button [disabled]="page() === 1" (click)="load(page() - 1)">Previous</button> Page
-        {{ page() }} <button [disabled]="!more()" (click)="load(page() + 1)">Next</button>
-      </div>
+      @if (page() > 1 || more()) {
+        <div class="tools">
+          <button [disabled]="page() === 1" (click)="load(page() - 1)">Previous</button> Page
+          {{ page() }} <button [disabled]="!more()" (click)="load(page() + 1)">Next</button>
+        </div>
+      }
     }
-  }
-</section>
+  </section>
+}

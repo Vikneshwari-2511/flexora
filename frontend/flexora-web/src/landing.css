@@ -486,3 +486,117 @@ body:has(.launch) header .btn,
     transform: translateY(-5px);
   }
 }
+
+.tour {
+  padding-block: 36px;
+  overflow-wrap: anywhere;
+}
+.tour-head {
+  padding: clamp(20px, 4vw, 52px);
+  background: #e7efe3;
+  border-radius: 24px;
+  border-top: 5px solid #087563;
+  margin: 24px 0;
+}
+.tour h1,
+.tour h2 {
+  font-size: clamp(32px, 4vw, 60px);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  margin: 16px 0;
+}
+.tour p {
+  margin: 12px 0;
+  color: #38554e;
+}
+.tour-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+.tour-links a,
+.tour button {
+  padding: 12px 18px;
+  border: 1px solid #b3cabb;
+  border-radius: 24px;
+  background: white;
+  color: #113e37;
+  font-size: 15px;
+  font-weight: 650;
+  transition: transform 0.22s;
+}
+.tour-links a:hover,
+.tour button:hover,
+.tour button[aria-pressed='true'],
+.tour-links a.btn {
+  background: #086450;
+  color: white;
+}
+.tour-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 18px;
+  margin: 24px 0;
+}
+.tour-list article {
+  border: 1px solid #dddeda;
+  background: white;
+  border-radius: 20px;
+  padding: 24px;
+  min-width: 0;
+}
+.tour-list a,
+.tour-list label {
+  display: block;
+  margin-block: 12px;
+}
+.tour-list input,
+.tour-list select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+}
+.tour-list img,
+.tour-banner {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.listing-heading {
+  margin: 34px 0 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tour-head,
+  .tour-list article {
+    animation: arrive 0.4s both;
+  }
+  .tour-links a:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.demo-groups article:nth-child(3n + 1) {
+  background: #f4eee4;
+}
+.demo-groups article:nth-child(3n + 2) {
+  background: #edf4e8;
+}
+.demo-groups article:nth-child(3n) {
+  background: #f1eff9;
+}
+.demo-groups a {
+  border-top: 1px solid #143e3622;
+  padding-top: 10px;
+  font-weight: 700;
+}
+.demo-groups a:hover span {
+  text-decoration: underline;
+}
+.demo-groups small {
+  display: block;
+  font-weight: 400;
+  color: #435d55;
+}

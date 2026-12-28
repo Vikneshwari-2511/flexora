@@ -1,5 +1,58 @@
+@if (designCode()) {
+  <section class="wrap discovery" aria-label="Design gallery">
+    <div id="designs" tabindex="-1" class="sample-bar">
+      <div>
+        <label
+          >Sample designs
+          <select
+            aria-label="Preview industry"
+            [value]="selected().code"
+            (change)="openDesign($any($event.target).value)"
+          >
+            @for (s of sectors; track s.code) {
+              <option [value]="s.code" [selected]="s.code === selected().code">
+                {{ s.label }}
+              </option>
+            }
+          </select></label
+        >
+        <h3>{{ selected().label }} · 3 designs, 5 solids + 5 pastels each</h3>
+      </div>
+      <button class="btn" [attr.aria-expanded]="preview()" (click)="preview.set(!preview())">
+        {{ preview() ? 'Close preview' : 'Explore designs' }}
+      </button>
+    </div>
+    @if (preview()) {
+      <div class="sample">
+        <div class="design-options">
+          @for (d of selected().designs; track d) {
+            <button (click)="shape.set($index)" [attr.aria-pressed]="shape() === $index">
+              {{ d }}
+            </button>
+          }
+        </div>
+        <div class="design-options">
+          @for (t of themes; track t.name) {
+            @if ($index === 0 || $index === 5) {
+              <strong class="tone-title">{{ $index === 0 ? 'Solid' : 'Pastel' }}</strong>
+            }
+            <button
+              [style.--tone]="t.color"
+              [attr.aria-pressed]="palette() === $index"
+              (click)="palette.set($index)"
+            >
+              <i></i>{{ t.name }}
+            </button>
+          }
+        </div>
+        <small>Example only · This business is fictional.</small>
+        <app-storefront [preview]="true" [site]="sample()" [items]="items()" />
+      </div>
+    }
+  </section>
+}
 <section class="wrap discovery" id="businesses">
-  <div class="eyebrow"><i></i> Business directory</div>
+  <div class="eyebrow"><i></i> Published websites</div>
   <h2>Discover <em>local businesses.</em></h2>
   <div class="browse">
     <div>
@@ -44,7 +97,7 @@
           {{
             term
               ? 'No matches. Try another name or clear the filters.'
-              : 'No published businesses here yet. Explore a sample site below.'
+              : 'No published businesses here yet. Try another category or explore sample designs above.'
           }}
         </p>
       }
@@ -55,41 +108,5 @@
         {{ page() }} <button [disabled]="!more()" (click)="load(page() + 1)">Next</button>
       </div>
     }
-  }
-  <div id="designs" class="sample-bar">
-    <div>
-      <small>DESIGN GALLERY</small>
-      <h3>{{ selected().label }} · 3 designs, 5 solids + 5 pastels each</h3>
-    </div>
-    <button class="btn" [attr.aria-expanded]="preview()" (click)="preview.set(!preview())">
-      {{ preview() ? 'Close preview' : 'Explore designs' }}
-    </button>
-  </div>
-  @if (preview()) {
-    <div class="sample">
-      <div class="design-options">
-        @for (d of selected().designs; track d) {
-          <button (click)="shape.set($index)" [attr.aria-pressed]="shape() === $index">
-            {{ d }}
-          </button>
-        }
-      </div>
-      <div class="design-options">
-        @for (t of themes; track t.name) {
-          @if ($index === 0 || $index === 5) {
-            <strong class="tone-title">{{ $index === 0 ? 'Solid' : 'Pastel' }}</strong>
-          }
-          <button
-            [style.--tone]="t.color"
-            [attr.aria-pressed]="palette() === $index"
-            (click)="palette.set($index)"
-          >
-            <i></i>{{ t.name }}
-          </button>
-        }
-      </div>
-      <small>Example only · This business is fictional.</small>
-      <app-storefront [preview]="true" [site]="sample()" [items]="items()" />
-    </div>
   }
 </section>

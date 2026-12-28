@@ -59,7 +59,7 @@ export class Directory {
   sector = sector;
   category = signal('');
   preview = signal(false);
-  selected = computed(() => sector(this.category() || 'BAKERY'));
+  selected = computed(() => sector(this.designCode() || this.category() || this.sectors[0].code));
   shape = signal(0);
   palette = signal(4);
   listing = signal<Listing[]>([]);
@@ -173,8 +173,21 @@ export class Directory {
       if (seq === this.sequence) this.busy.set(false);
     }
   }
+  designCode = signal('');
+  openDesign(code: string) {
+    this.designCode.set(code);
+    this.shape.set(0);
+    this.palette.set(0);
+    this.preview.set(true);
+    requestAnimationFrame(() => {
+      const gallery = document.getElementById('designs');
+      gallery?.focus({ preventScroll: true });
+      gallery?.scrollIntoView({ block: 'start' });
+    });
+  }
   choose(code: string) {
     this.category.set(code);
+    this.designCode.set(code);
     if (!code) this.term = '';
     this.preview.set(false);
     void this.load();

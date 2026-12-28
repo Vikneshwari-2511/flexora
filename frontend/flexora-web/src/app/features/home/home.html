@@ -1,51 +1,32 @@
 <section class="launch wrap">
   <div class="pitch">
     <div class="kicker"><i></i> Websites for small businesses</div>
-    <h1>Small business.<br /><em>Big presence.</em></h1>
+    <h1>Your business.<br /><em>Your website.</em></h1>
     <p>
-      Build your website, show your work and turn visits into enquiries. Start at
-      <strong>₹199/month</strong> and add features as you grow.
+      Choose a design for your business, add your services and start taking enquiries. Plans start
+      at
+      <strong>₹199/month</strong>.
     </p>
     <div class="row">
       <a class="btn" [routerLink]="target()">Build my website <span>↗</span></a
       ><a class="textlink" routerLink="/" fragment="pricing">Explore pricing ↓</a>
     </div>
+    <a class="jump" routerLink="/" fragment="businesses">Find a local business ↓</a>
   </div>
-  <a class="mobile-find" routerLink="/" fragment="businesses">Find a business ↓</a>
-  <div class="showcase" aria-label="Sample bakery website">
-    <div class="window">
-      <div class="chrome"><b>● ● ●</b><span>maavu.flexora</span><b>•••</b></div>
-      <div class="scene">
-        @for (slide of slides; track slide.photo) {
-          <img
-            [class.current]="slide === active()"
-            [src]="'maavu/' + slide.photo + '.webp'"
-            alt=""
-          />
-        }
-        <div class="mast"><strong>maavu.</strong><span>Our bakes　 About　 Contact</span></div>
-        <div class="caption" aria-live="polite">
-          <small>THE DAILY BAKE</small>
-          <div>{{ active().title }}</div>
-          <a
-            routerLink="/"
-            fragment="designs"
-            (click)="demo.choose('BAKERY'); demo.preview.set(true)"
-            >View bakery designs ↗</a
-          >
-        </div>
-        <div class="arrows">
-          <button aria-label="Previous bake" (click)="shift(-1)">←</button
-          ><button aria-label="Next bake" (click)="shift(1)">→</button>
-        </div>
-      </div>
+  <div class="atlas">
+    <div class="atlas-head">
+      <strong>Explore website designs</strong><span>{{ sectors.length }} industries</span>
     </div>
-    <div class="notice">
-      <i
-        ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-          <path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5" /></svg
-      ></i>
-      <div><b>New enquiry</b><br />{{ active().question }}</div>
+    <div class="atlas-grid">
+      @for (s of sectors; track s.code) {
+        <button
+          [style.--order]="$index"
+          (click)="demo.openDesign(s.code)"
+          [attr.aria-label]="'Preview ' + s.label + ' designs'"
+        >
+          <app-emblem [code]="s.code" /><span>{{ s.label }}</span>
+        </button>
+      }
     </div>
   </div>
 </section>

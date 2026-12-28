@@ -387,10 +387,10 @@ test('industry gallery offers 360 combinations on mobile', async ({ page }) => {
 
 test('homepage preview and live discovery', async ({page}) => {
   await page.goto('/');
-  await page.getByRole('button',{name:'Next bake'}).click();
-  await expect(page.locator('.caption')).toContainText('Berry sweet');
-  await page.getByText('View bakery designs').click();
-  await expect(page.locator('.sample .store')).toHaveAttribute('data-sector','BAKERY');
+  await expect(page.locator('.atlas-grid button')).toHaveCount(12);
+  await page.getByRole('button',{name:'Preview Bridal makeup designs'}).click();
+  await expect(page.locator('.sample .store')).toHaveAttribute('data-sector','BRIDAL');
+  await page.locator('.industries button').first().click();
   const search = page.getByLabel('Find a business',{exact:true});
   const request = page.waitForRequest(r=>r.url().includes('search=nevermatch123'));
   await search.fill('nevermatch123');

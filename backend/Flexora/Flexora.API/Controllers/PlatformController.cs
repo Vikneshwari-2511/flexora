@@ -13,8 +13,40 @@ public sealed class PlatformController(FlexoraDbContext db, IConfiguration confi
     CurrentTenantService current) : ControllerBase
 {
     internal static bool Allowed(ClaimsPrincipal principal, IConfiguration settings) =>
+        principal.HasClaim("flexora:platform", "true") &&
         Guid.TryParse(settings["Platform:AdminUserId"], out var allowed) && allowed != Guid.Empty &&
         Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) && id == allowed;
+
+    [HttpGet("references")]
+    public async Task<IActionResult> References(CancellationToken ct)
+    {
+        if(!Allowed(User,config))return Forbid();
+        return Ok(await db.Database.SqlQuery<Review>($"""
+            SELECT r.tenant_id AS "Id",r.revision AS "Revision",t.name AS "Name",r.brief AS "Brief",
+            r.link AS "Link",r.kind AS "Kind",r.state AS "State" FROM studio_requests r JOIN tenants t ON t.id=r.tenant_id
+            ORDER BY r.state DESC,t.name
+            """).ToListAsync(ct));
+    }
+    public sealed record Review(Guid Id,Guid Revision,string Name,string Brief,string? Link,string? Kind,string State);
+    [HttpGet("references/{id:guid}/{revision:guid}")]
+    public async Task<IActionResult> Attachment(Guid id,Guid revision,CancellationToken ct)
+    {
+        if(!Allowed(User,config))return Forbid();
+        var data=await db.Database.SqlQuery<byte[]>($"SELECT attachment AS \"Value\" FROM studio_requests WHERE tenant_id={id} AND revision={revision} AND attachment IS NOT NULL").SingleOrDefaultAsync(ct);
+        return data==null?NotFound():File(data,"application/octet-stream","reference.bin");
+    }
+    public sealed record Decision(string Layout,string Colour);
+    [HttpPost("references/{id:guid}/{revision:guid}")]
+    public async Task<IActionResult> Assign(Guid id,Guid revision,Decision input,CancellationToken ct)
+    {
+        if(!Allowed(User,config))return Forbid();
+        if(input.Layout is not ("Arch" or "Spread" or "Reject") ||
+           !System.Text.RegularExpressions.Regex.IsMatch(input.Colour,"^#[A-Fa-f0-9]{6}$"))return BadRequest();
+        var count=input.Layout=="Reject"
+          ? await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE studio_requests SET state='Rejected' WHERE tenant_id={id} AND revision={revision} AND state='Pending'",ct)
+          : await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE studio_requests SET state='Assigned',layout={input.Layout},colour={input.Colour},active=true WHERE tenant_id={id} AND revision={revision} AND state='Pending'",ct);
+        return count==1?NoContent():Conflict();
+    }
 
     [HttpGet]
     public async Task<IActionResult> Summary(CancellationToken ct, [FromQuery] int page = 1)

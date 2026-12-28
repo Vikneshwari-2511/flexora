@@ -7,7 +7,7 @@ export interface Hours {
   openingTime: string | null;
   closingTime: string | null;
 }
-export interface Site {
+export interface Site {assignment?:{layout:string;colour:string}|null;
   categoryCode?: string;
   template: string;
   brandColor: string;

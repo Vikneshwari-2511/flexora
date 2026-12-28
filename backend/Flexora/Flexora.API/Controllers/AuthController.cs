@@ -50,15 +50,24 @@ public sealed class AuthController(UserManager<ApplicationUser> users,
     }
 
     [AllowAnonymous, HttpPost("login"), EnableRateLimiting("login"), RequestSizeLimit(16384)]
-    public async Task<IActionResult> Login(Credentials request)
+    public Task<IActionResult> Login(Credentials request) => Authenticate(request, false);
+
+    [AllowAnonymous, HttpPost("admin-login"), EnableRateLimiting("login"), RequestSizeLimit(16384)]
+    public Task<IActionResult> AdminLogin(Credentials request) => Authenticate(request, true);
+
+    private async Task<IActionResult> Authenticate(Credentials request, bool admin)
     {
         var user = await users.FindByNameAsync(request.Email.Trim());
         if (user is not { IsActive: true }) return Unauthorized();
         var check = await sessions.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
         if (!check.Succeeded || await users.GetTwoFactorEnabledAsync(user)) return Unauthorized();
+        if (admin && (!Guid.TryParse(config["Platform:AdminUserId"], out var allowed) || allowed != user.Id))
+            return Unauthorized();
         user.RecordLogin();
         if (!(await users.UpdateAsync(user)).Succeeded) return Unauthorized();
-        await sessions.SignInAsync(user, isPersistent: false);
+        if (admin)
+            await sessions.SignInWithClaimsAsync(user, false, [new System.Security.Claims.Claim("flexora:platform", "true")]);
+        else await sessions.SignInAsync(user, isPersistent: false);
         return NoContent();
     }
 

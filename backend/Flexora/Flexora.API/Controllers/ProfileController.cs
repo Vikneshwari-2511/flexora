@@ -21,10 +21,10 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
             .SingleOrDefaultAsync(ct);
     }
 
-    private static object PublicFields(BusinessProfile p, int limit, bool preview = false) => new
+    private static object PublicFields(BusinessProfile p, int limit, bool preview = false, Assignment? assignment=null) => new
     {
         p.Tenant.Name, p.Tenant.Slug, category = p.BusinessCategory.Name, categoryCode = p.BusinessCategory.Code,
-        p.Template, p.BrandColor, p.HeadingFont, p.Headline, p.TamilHeadline, p.TamilDescription,
+        assignment, p.Template, p.BrandColor, p.HeadingFont, p.Headline, p.TamilHeadline, p.TamilDescription,
         bannerUrl = p.BannerId is Guid image && p.Gallery.Take(limit).Contains(image)
             ? MediaUrl(p, image, preview) : null,
         p.Description, p.Email, p.Phone, p.WhatsAppNumber,
@@ -42,7 +42,7 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
         var plan = await access.MediaPlanAsync(profile.Tenant, ct);
         var view = new { profile.IsPublished, categoryId = profile.BusinessCategoryId,
             websiteEnabled = plan.Enabled, galleryLimit = plan.Limit, profile.LogoMediaId, profile.Gallery, profile.BannerId,
-            content = PublicFields(profile, profile.Gallery.Count, true) };
+            content = PublicFields(profile, profile.Gallery.Count, true,await Assigned(id,ct)) };
         if (!includeCatalogue) return Ok(view);
         return Ok(new { profile = view, catalogue = await OwnerItems(id, plan.CatalogueLimit, ct) });
     }
@@ -117,9 +117,9 @@ public sealed partial class ProfileController(FlexoraDbContext db, WebsiteAccess
         if (profile is null) return NotFound();
         var plan = await access.MediaPlanAsync(profile.Tenant, ct);
         if (!plan.Enabled) return NotFound();
-        var site = PublicFields(profile, plan.Limit);
+        var site = PublicFields(profile, plan.Limit,false,await Assigned(profile.TenantId,ct));
         if (!includeCatalogue) return Ok(site);
         var items = await PublishedItems(profile.TenantId, plan.CatalogueLimit, ct);
-        return Ok(new { site, items = items.Select(i => Card(i, $"/api/v1/public/{key}/catalogue")) });
+        return Ok(new { site, payment=plan.Payment, slots=plan.Booking && profile.BusinessCategory.Code is ("DOCTOR" or "THERAPY" or "PHYSIO") ?await Slots(profile.TenantId,ct):[], items = items.Select(i => Card(i, $"/api/v1/public/{key}/catalogue")) });
     }
 }

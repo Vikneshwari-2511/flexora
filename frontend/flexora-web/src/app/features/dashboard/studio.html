@@ -80,6 +80,10 @@
         <div class="plans">
           <div class="panel">
             <h3>Choose your features</h3>
+@if(b.role==='Owner'){<div class="packages">
+@for(option of ['A · Website, editing, enquiries & WhatsApp','B · A + Razorpay test payments','C · B + advanced dashboard'];track option){
+<button type="button" [disabled]="busy()||locked()" (click)="package($index+1)">{{option}}</button>}
+</div><p>Choose a starting package, then customise the features below.</p>}
             <p class="note">Monthly catalogue prices · INR</p>
             @for (f of features(); track f.code) {
               <label class="line"
@@ -118,8 +122,7 @@
                 </button>
               }
               <small
-                >Simulated billing. Add-ons preview pricing only. No real payment or external
-                services.</small
+                >Simulated subscription billing. Customer payments use Razorpay test mode.</small
               >
             }
           </div>

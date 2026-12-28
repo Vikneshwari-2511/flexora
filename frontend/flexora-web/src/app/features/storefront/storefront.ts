@@ -1,11 +1,11 @@
 import { Component, inject, input, signal, computed } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Helper } from './helper';
-import { Emblem } from './illustration';
-import { sector, themes } from './industries';
-import { Api, problem } from './api';
-import { Site, Item, days, socialKeys } from './models';
+import { Helper } from '../../shared/helper';
+import { Emblem } from '../../shared/illustration';
+import { sector, themes } from '../../core/services/industries';
+import { Api, problem } from '../../core/api/api';
+import { Site, Item, days, socialKeys } from '../../core/models/models';
 
 @Component({
   selector: 'app-storefront',
@@ -16,19 +16,31 @@ export class Storefront {
   site = input.required<Site>();
   items = input.required<Item[]>();
   preview = input(false);
+  payment=input(false);
+  payable = computed(() => this.items().filter(i => i.isAvailable && i.price && i.price >= 1));
+  slots=input<{id:string;due:string}[]>([]);
+  slot=signal(''); booked=signal(''); payError=signal(''); paying=signal(false);
+  async pay(id:string){
+    if(!id||this.paying())return;
+    this.paying.set(true);this.payError.set('');
+    try{const result=await this.api.post<{url:string}>('public/'+this.site().slug+'/pay/'+id);
+      location.assign(result.url)
+    }catch(e){this.payError.set(problem(e))}finally{this.paying.set(false)}
+  }
+  datetime(date:string){return new Date(date).toLocaleString()}
   api = inject(Api);
   tamil = signal(false);
   industry = computed(() => sector(this.site().categoryCode));
   mood = computed(() => themes.findIndex((t) => t.color === this.site().brandColor.toLowerCase()));
-  maavu = computed(() => this.industry().code === 'BAKERY' && this.site().template === 'Classic');
+  maavu = computed(() => !this.site().assignment && this.industry().code === 'BAKERY' && this.site().template === 'Classic');
   browseBakery(el: HTMLElement, selector: string) {
     el.querySelector(selector)?.scrollIntoView({
       block: 'start',
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   }
-  sweet = computed(() => this.industry().code === 'BAKERY' && this.site().template === 'Studio');
-  counter = computed(() => this.industry().code === 'BAKERY' && this.site().template === 'Market');
+  sweet = computed(() => !this.site().assignment && this.industry().code === 'BAKERY' && this.site().template === 'Studio');
+  counter = computed(() => !this.site().assignment && this.industry().code === 'BAKERY' && this.site().template === 'Market');
   chosen = signal<string | null>(null);
   pick = computed<Item | undefined>(
     () =>
@@ -65,7 +77,7 @@ export class Storefront {
   days = days;
   tamilDays = ['ஞாயிறு', 'திங்கள்', 'செவ்வாய்', 'புதன்', 'வியாழன்', 'வெள்ளி', 'சனி'];
   light = computed(() => {
-    const hex = this.site().brandColor.slice(1);
+    const hex = (this.site().assignment?.colour || this.site().brandColor).slice(1);
     const rgb = [0, 2, 4]
       .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
       .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -103,6 +115,7 @@ export class Storefront {
     this.error.set('');
     this.sent.set(false);
     const { date, detail, extra, ...data } = this.form.getRawValue();
+    if (this.slot() && !data.message.trim()) data.message = 'Appointment request';
     if (this.details()) {
       const kind = this.industry();
       if (
@@ -155,8 +168,10 @@ export class Storefront {
       await this.api.post('public/' + this.site().slug + '/enquiries', {
         ...data,
         itemId: data.itemId || null,
+        slotId:this.slot()||null,
+        message:this.slot()?'Appointment '+this.slots().find(x=>x.id===this.slot())?.due+' · '+data.message:data.message,
       });
-      this.form.reset();
+      this.booked.set(this.slot());this.slot.set('');this.form.reset();
       this.details.set(false);
       this.sent.set(true);
     } catch (e) {
@@ -170,7 +185,7 @@ export class Storefront {
   imports: [Storefront],
   template: ` <section class="wrap public-page">
     @if (site(); as s) {
-      <app-storefront [site]="s" [items]="items()" />
+      <app-storefront [site]="s" [items]="items()" [payment]="payment()" [slots]="slots()"/>
     } @else if (error()) {
       <h2>Website unavailable</h2>
       <p role="alert">{{ error() }}</p>
@@ -180,6 +195,7 @@ export class Storefront {
   </section>`,
 })
 export class PublicSite {
+payment=signal(false);slots=signal<{id:string;due:string}[]>([]);
   api = inject(Api);
   site = signal<Site | null>(null);
   items = signal<Item[]>([]);
@@ -188,8 +204,8 @@ export class PublicSite {
     const slug = encodeURIComponent(inject(ActivatedRoute).snapshot.paramMap.get('slug')!);
     const url = 'public/' + slug;
     this.api
-      .get<{ site: Site; items: Item[] }>(url + '?includeCatalogue=true')
-      .then(({ site: s, items }) => {
+      .get<{ site: Site; items: Item[]; payment:boolean;slots:{id:string;due:string}[] }>(url + '?includeCatalogue=true')
+      .then(({ site: s, items,payment,slots }) => {this.payment.set(payment);this.slots.set(slots||[]);
         this.items.set(items);
         this.site.set(s);
       })

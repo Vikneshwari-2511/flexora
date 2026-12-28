@@ -14,7 +14,12 @@ import { Component, input } from '@angular/core';
     <circle cx="80" cy="64" r="56" fill="currentColor" opacity=".08" stroke="none" />
     <path d="M22 24v12m-6-6h12m104 49v16m-8-8h16M113 16l5 5-5 5-5-5z" stroke-width="2" />
     @switch (code()) {
-      @case ('BAKERY') {
+      @case ('ICE'){<path d="M54 59h52l-26 54zM55 59a26 26 0 1 1 50 0M67 60l22 32M92 61L71 92"/>}
+@case ('DOCTOR'){<path d="M68 21h24v29h29v24H92v29H68V74H39V50h29z"/>}
+@case ('THERAPY'){<path d="M80 101Q14 56 50 31q18-11 30 8 12-19 30-8 36 25-30 70z"/>}
+@case ('PHYSIO'){<circle cx="80" cy="25" r="10"/><path d="M36 37l44 16 44-16M80 53v22l-29 32m29-32 29 32"/>}
+@case ('JEWEL'){<path d="M35 49l21-24h48l21 24-45 55zM35 49h90M80 104L63 49l17-24 17 24z"/>}
+@case ('BAKERY') {
         <path
           d="M38 66q0-15 15-15h54q15 0 15 15v34H38zM38 68q8 14 17 0t17 0t17 0t17 0t16 0M38 88h84M29 101h102M80 50V36M77 34q-8-6 3-17 10 14 2 17zM54 50q-6-13 8-13t8 13m20 0q-6-13 8-13t8 13"
         />

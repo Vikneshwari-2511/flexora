@@ -1,7 +1,7 @@
 import { Workspace } from './workspace';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Api, Business, Feature, Plan, problem } from './api';
+import { Api, Business, Feature, Plan, problem } from '../../core/api/api';
 
 interface Quote {
   preview: {
@@ -109,11 +109,15 @@ export class Studio {
       this.api.get<Plan>('subscriptions/' + b.id),
       this.api.get<Feature[]>('subscriptions/catalogue'),
     ]);
-    this.features.set(features);
+    this.features.set(features.filter(f=>f.code!=='EXTENDED_GALLERY'));
     this.plan.set(plan);
-    this.selected.set(plan.items?.length ? plan.items.map((i) => i.code) : ['WEBSITE']);
+    this.selected.set(plan.items?.length ? plan.items.map((i) => i.code).filter(c=>c!=='EXTENDED_GALLERY') : ['WEBSITE']);
   }
-  toggle(code: string) {
+  package(level:number){
+ this.quote.set(null);this.notice.set('');
+ this.selected.set(['WEBSITE',...(level>=2?['ONLINE_PAYMENT']:[]),...(level>=3?['ADVANCED_ADMIN']:[])]);
+ }
+ toggle(code: string) {
     this.quote.set(null);
     this.notice.set('');
     this.selected.update((list) =>

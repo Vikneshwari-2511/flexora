@@ -52,7 +52,7 @@ export class Api {
         return true;
       })
       .catch(() => {
-        this.email.set('');
+        this.platformAdmin.set(false);this.email.set('');
         return false;
       })
       .finally(() => {

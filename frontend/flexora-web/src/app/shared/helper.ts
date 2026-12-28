@@ -1,6 +1,7 @@
-import { Component, input, signal, computed, ElementRef, viewChild } from '@angular/core';
-import { Site, Item, days } from './models';
-import { sector } from './industries';
+import {Api} from '../core/api/api';
+import { inject, Component, input, signal, computed, ElementRef, viewChild } from '@angular/core';
+import { Site, Item, days } from '../core/models/models';
+import { sector } from '../core/services/industries';
 
 @Component({
   selector: 'app-helper',
@@ -12,7 +13,7 @@ import { sector } from './industries';
           <button aria-label="Close chat" (click)="close()">×</button>
         </div>
         <div class="transcript" role="log" aria-live="polite" #log>
-          <p>Hi! I’m a local FAQ assistant. Please keep personal details out of chat.</p>
+          <p>Hi! I’m a local assistant for business questions. Please keep personal details out of chat.</p>
           @for (pair of history(); track $index) {
             <p class="question">{{ pair.q }}</p>
             <p>{{ pair.a }}</p>
@@ -76,10 +77,16 @@ export class Helper {
     this.open.set(false);
     setTimeout(() => this.launch()?.nativeElement.focus());
   }
-  reply(raw: string) {
+  api=inject(Api);
+  async reply(raw: string) {
     const q = raw.trim();
     if (!q) return;
-    this.history.update((h) => [...h.slice(-7), { q, a: this.answer(q.toLowerCase()) }]);
+    let a=this.answer(q.toLowerCase());
+    if(a.startsWith('Try an item')||a.startsWith('I can explain')){
+     try{const {intent}=await this.api.post<{intent:string|null}>('assistant',{question:q,shop:!!this.site()});
+     if(intent)a=this.answer(intent)}catch{/* use local menu when inference is unavailable */}
+    }
+    this.history.update(h=>[...h.slice(-7),{q,a}]);
     setTimeout(() => {
       const log = this.log()?.nativeElement;
       if (log) log.scrollTop = log.scrollHeight;
@@ -89,7 +96,7 @@ export class Helper {
     const s = this.site();
     if (!s) {
       if (/pric|cost|plan|how much|விலை/.test(q))
-        return 'Basic website is ₹199/month. Extended Gallery adds ₹49 for a ₹248 total. Demo billing takes no payment.';
+        return 'Basic website is ₹199/month. Payment integration adds ₹99 for a ₹298 total. Demo billing takes no payment.';
       if (/export|download|data/.test(q))
         return 'Open Dashboard → Export data to download profile JSON, catalogue CSV or enquiries CSV.';
       if (/cancel|stop/.test(q))

@@ -4,7 +4,7 @@
 <div
   class="store"
   #root
-  [class.counter]="counter()"
+  [attr.data-private]="s.assignment?.layout" [class.counter]="counter() && !s.assignment"
   [class.maavu]="maavu()"
   [class.sweet]="sweet()"
   [class.dark-shade]="!light()"
@@ -13,14 +13,19 @@
   [attr.lang]="ta ? 'ta' : 'en'"
   [attr.data-layout]="s.template"
   [attr.data-font]="s.headingFont"
-  [style.--accent]="s.brandColor"
+  [style.--accent]="s.assignment?.colour || s.brandColor"
   [style.--contrast]="light() ? '#000' : '#fff'"
 >
   <div class="language">
     <button [attr.aria-pressed]="!ta" (click)="tamil.set(false)">English</button
     ><button lang="ta" [attr.aria-pressed]="ta" (click)="tamil.set(true)">தமிழ்</button>
   </div>
-  @if (maavu()) {
+  @if(s.assignment){
+    <section class="bespoke"><div><small>{{s.category}}</small><h1>{{s.name}}</h1>
+    <h2>{{(ta && s.tamilHeadline)||s.headline}}</h2><p>{{(ta && s.tamilDescription)||s.description}}</p>
+    @if(!preview()){<button class="btn request" (click)="start()">{{kind.action}} →</button>}</div>
+    @if(s.bannerUrl || s.galleryUrls[0] || s.logoUrl;as img){<img [src]="img" [alt]="s.name"/>}@else{<app-emblem [code]="kind.code"/>}</section>
+  } @else if (maavu()) {
     <header class="bake-nav">
       <div>
         <button type="button" (click)="browseBakery(root, '.bake-story')">Our story</button>
@@ -80,9 +85,7 @@
         <small>OUR STORY</small>
         <h2>{{ preview() && s.name === 'maavu' ? 'flour, butter, patience.' : s.name }}</h2>
         <p>{{ (ta && s.tamilDescription) || s.description || s.headline }}</p>
-        @if (s.whatsAppUrl) {
-          <a class="bake-pill" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
-        }
+
         @if (s.phone) {
           <a [href]="'tel:' + s.phone">{{ s.phone }}</a>
         }
@@ -118,7 +121,16 @@
             {{ ta ? 'பட்டியல்' : 'Menu' }}
           </button>
         }
-        @if (s.galleryUrls.length) {
+        @if(!preview()){
+<div class="public-tools">@if(s.whatsAppUrl){<a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>}
+<a href="/dashboard">Owner login & edit →</a></div>
+@if(payment() && payable().length){
+<div class="box"><h3>Razorpay · test mode</h3><small>Demo payments only. No real orders.</small>
+<select aria-label="Test payment item" #payItem>@for(i of items();track i.id){@if(i.isAvailable && i.price && i.price>=1){<option [value]="i.id">{{i.name}} · ₹{{i.price}}</option>}}</select>
+<button class="btn" [disabled]="paying()" (click)="pay(payItem.value)">Open test checkout</button>
+@if(payError()){<p role="alert">{{payError()}}</p>}</div>}
+}
+  @if (s.galleryUrls.length) {
           <button type="button" (click)="browseBakery(root, '.photos')">
             {{ ta ? 'படங்கள்' : 'Gallery' }}
           </button>
@@ -326,9 +338,7 @@
               {{ ta ? 'விவரங்கள் கேட்க' : kind.action }} →
             </button>
           }
-          @if (s.whatsAppUrl) {
-            <a class="btn" [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
-          }
+
           @if (s.phone) {
             <a class="plain" [href]="'tel:' + s.phone">{{ s.phone }}</a>
           }
@@ -351,7 +361,7 @@
       </div>
     </section>
   }
-  @if (items().length && !counter()) {
+  @if (items().length && (!counter() || s.assignment)) {
     <section class="products">
       <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : maavu() ? "today's counter" : kind.catalogue }}</h3>
       @if (sweet() && query()) {
@@ -422,7 +432,7 @@
     <div>
       <h3>{{ ta ? 'தொடர்புக்கு' : 'Get in touch' }}</h3>
       <p>{{ address() }}</p>
-      @if (sweet() || counter()) {
+      @if (sweet() || counter() || s.assignment) {
         <div class="sweet-links">
           @if (s.phone) {
             <a [href]="'tel:' + s.phone">{{ s.phone }}</a>
@@ -430,9 +440,7 @@
           @if (s.email) {
             <a [href]="'mailto:' + s.email">{{ s.email }}</a>
           }
-          @if (s.whatsAppUrl) {
-            <a [href]="s.whatsAppUrl" target="_blank" rel="noopener">WhatsApp ↗</a>
-          }
+
         </div>
       }
       @for (link of links; track link) {
@@ -460,10 +468,16 @@
       <p class="box">Visitors can send enquiries here once the website is live.</p>
     } @else {
       <form class="box" [formGroup]="form" (ngSubmit)="send()">
+@if(slots().length && !booked()){
+<label>Book an appointment · your local time<select [value]="slot()" (change)="slot.set($any($event.target).value);details.set(false)">
+<option value="">General enquiry only</option>
+@for(t of slots();track t.id){<option [value]="t.id">{{datetime(t.due)}}</option>}</select></label>}
+@if(['DOCTOR','THERAPY','PHYSIO'].includes(kind.code)){<p>Scheduling only. Do not include medical details.</p>}
+@if(booked()){<p role="status">Appointment booked.</p>}
         <h4>{{ ta ? 'விசாரணை அனுப்பவும்' : 'Send an enquiry' }}</h4>
         <button
           type="button"
-          class="flow-toggle"
+          class="flow-toggle" [hidden]="!!slot()"
           (click)="details.set(!details())"
           [attr.aria-expanded]="details()"
         >

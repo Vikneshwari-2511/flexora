@@ -21,6 +21,7 @@ public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess acces
         [MaxLength(16)] public string? Phone { get; init; }
         [Required, MaxLength(2000)] public required string Message { get; init; }
         public Guid? ItemId { get; init; }
+        public Guid? SlotId { get; init; }
         public string? Website { get; init; }
     }
 
@@ -36,7 +37,7 @@ public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess acces
     {
         if (!string.IsNullOrEmpty(input.Website)) return NoContent();
         var key = slug.ToLowerInvariant();
-        var profile = await db.BusinessProfiles.AsNoTracking().IgnoreQueryFilters().Include(p => p.Tenant)
+        var profile = await db.BusinessProfiles.AsNoTracking().IgnoreQueryFilters().Include(p => p.Tenant).Include(p => p.BusinessCategory)
             .SingleOrDefaultAsync(p => p.Tenant.Slug == key && p.Tenant.Status == TenantStatus.Active &&
                 p.IsPublished, ct);
         if (profile == null) return NotFound();
@@ -59,7 +60,18 @@ public sealed class EnquiriesController(FlexoraDbContext db, WebsiteAccess acces
                 input.Phone, input.Message, item));
         }
         catch (ArgumentException ex) { return BadRequest(new { error = ex.Message }); }
+        await using var transaction=await db.Database.BeginTransactionAsync(ct);
+        if(input.SlotId is Guid slot)
+        {
+            if(!plan.Booking || profile.BusinessCategory.Code is not ("DOCTOR" or "THERAPY" or "PHYSIO"))return Forbid();
+            var count=await db.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE studio_records SET status='Booked', label={input.Name}
+                WHERE tenant_id={profile.TenantId} AND id={slot} AND kind='Appointment' AND status='Open' AND due>now()
+                """,ct);
+            if(count!=1)return Conflict(new {error="Time unavailable. Refresh and select another slot."});
+        }
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return NoContent();
     }
 

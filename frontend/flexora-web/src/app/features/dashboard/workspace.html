@@ -63,7 +63,8 @@
         </p>
       }
       @switch (tab()) {
-        @case ('Overview') {
+        @case ('Business tools') {<app-tools [root]="root()" [category]="kind.code" [booking]="plan().enabled.includes('APPOINTMENT_BOOKING')" [advanced]="plan().enabled.includes('ADVANCED_ADMIN')" (changed)="reload()"/>}
+@case ('Overview') {
           <div class="welcome">
             <div>
               <div class="eyebrow">{{ p.content.category }}</div>
@@ -114,7 +115,7 @@
               >
             </button>
             <button class="box" (click)="go('Media')">
-              Gallery images<strong>{{ p.gallery.length }} / {{ p.galleryLimit }}</strong>
+              Gallery images<strong>{{ p.gallery.length }}</strong>
             </button>
             <button class="box" (click)="go('Enquiries')">
               Enquiries<strong>{{ inbox().total }}</strong>
@@ -163,19 +164,14 @@
                 [disabled]="busy() || !p.websiteEnabled"
                 (change)="upload(logo, '/profile/media/logo')"
             /></label>
-            <h4>Gallery · {{ p.gallery.length }} / {{ p.galleryLimit }}</h4>
-            @if (p.gallery.length >= p.galleryLimit) {
-              <p>
-                Gallery limit reached. Only the first {{ p.galleryLimit }} images can appear
-                publicly.
-              </p>
-            }
+            <h4>Gallery · {{ p.gallery.length }}</h4>
+
             <label class="upload"
               >Add gallery photo<input
                 #photo
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                [disabled]="busy() || !p.websiteEnabled || p.gallery.length >= p.galleryLimit"
+                [disabled]="busy() || !p.websiteEnabled"
                 (change)="upload(photo, '/profile/media/gallery')"
             /></label>
             <div class="tiles">

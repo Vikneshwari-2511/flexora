@@ -1,10 +1,10 @@
 import { Component, signal, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Api, problem } from './api';
-import { sectors, layouts, themes, sector } from './industries';
-import { Emblem } from './illustration';
-import { Storefront } from './storefront';
-import { Site, Item } from './models';
+import { Api, problem } from '../../core/api/api';
+import { sectors, layouts, themes, sector } from '../../core/services/industries';
+import { Emblem } from '../../shared/illustration';
+import { Storefront } from '../storefront/storefront';
+import { Site, Item } from '../../core/models/models';
 
 const counterSample: Item[] = [
   {

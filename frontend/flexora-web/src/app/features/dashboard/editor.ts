@@ -1,6 +1,6 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Profile, days, addressKeys, socialKeys } from './models';
+import { Profile, days, addressKeys, socialKeys } from '../../core/models/models';
 @Component({ selector: 'app-editor', imports: [ReactiveFormsModule], templateUrl: './editor.html' })
 export class Editor {
   profile = input.required<Profile>();

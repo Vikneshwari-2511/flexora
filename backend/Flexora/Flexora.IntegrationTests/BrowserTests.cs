@@ -25,7 +25,7 @@ public sealed class BrowserTests
         client.DefaultRequestHeaders.Add("X-XSRF-TOKEN", csrf.GetProperty("token").GetString());
     }
 
-    private static async Task RegisterAndLogin(HttpClient client, string email)
+    private static async Task<string> RegisterAndLogin(HttpClient client, string email)
     {
         var password = Guid.NewGuid().ToString("N") + "Aa1!";
         var account = new { firstName = "Tester", email, password };
@@ -40,6 +40,7 @@ public sealed class BrowserTests
             && c.Contains("secure", StringComparison.OrdinalIgnoreCase));
         await RefreshAsync(client);
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Auth + "me")).StatusCode);
+        return password;
     }
 
     private static async Task<HttpResponseMessage> Upload(HttpClient client, Guid id,
@@ -63,10 +64,9 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(logo)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync(logo)).StatusCode);
         Assert.Equal("image/webp", (await owner.GetAsync(logo)).Content.Headers.ContentType?.MediaType);
-        for (var i = 0; i < 9; i++) (await Upload(owner, id)).EnsureSuccessStatusCode();
+        for (var i = 0; i < 8; i++) (await Upload(owner, id)).EnsureSuccessStatusCode();
         var competing = await Task.WhenAll(Upload(owner, id), Upload(owner, id));
-        Assert.Single(competing, r => r.StatusCode == HttpStatusCode.Created);
-        Assert.Single(competing, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.All(competing, r=>Assert.Equal(HttpStatusCode.Created,r.StatusCode));
     }
 
     private static async Task VerifyTwoOwners(HttpClient first, HttpClient second, Guid firstId, Guid secondId)
@@ -100,7 +100,7 @@ public sealed class BrowserTests
         var catalogue = await owner.GetFromJsonAsync<JsonElement[]>("/api/v1/subscriptions/catalogue");
         Assert.Contains(catalogue!, item => item.GetProperty("code").GetString() == "WEBSITE");
         var basic = new[] { "WEBSITE" };
-        var plus = new[] { "WEBSITE", "EXTENDED_GALLERY" };
+        var plus = new[] { "WEBSITE", "ONLINE_PAYMENT" };
         async Task<HttpResponseMessage> Quote(string[] codes) =>
             await owner.PostAsJsonAsync(path + "/preview", new { codes });
         async Task<HttpResponseMessage> Confirm(string[] codes, string token) =>
@@ -113,19 +113,17 @@ public sealed class BrowserTests
             Assert.Equal(expected, body.GetProperty("preview").GetProperty("newAmount").GetDecimal());
             return body.GetProperty("token").GetString()!;
         }
-        async Task Check(decimal amount, int max)
+        async Task Check(decimal amount, bool payment)
         {
             var state = await owner.GetFromJsonAsync<JsonElement>(path);
             Assert.Equal(amount, state.GetProperty("totalAmount").GetDecimal());
-            var limit = state.GetProperty("limits").EnumerateArray()
-                .Single(l => l.GetProperty("limitCode").GetString() == "MAX_GALLERY_IMAGES");
-            Assert.Equal(max, limit.GetProperty("maximum").GetInt32());
-            Assert.Equal(max == 50, state.GetProperty("enabled").EnumerateArray()
-                .Any(x => x.GetString() == "EXTENDED_GALLERY"));
+            Assert.DoesNotContain(state.GetProperty("limits").EnumerateArray(), l => l.GetProperty("limitCode").GetString() == "MAX_GALLERY_IMAGES");
+            Assert.Equal(payment, state.GetProperty("enabled").EnumerateArray()
+                .Any(x => x.GetString() == "ONLINE_PAYMENT"));
         }
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(path + "/preview", new { codes = plus })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Quote(["EXTENDED_GALLERY"])).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Quote(["ONLINE_PAYMENT"])).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await Quote(["WEBSITE", "website"])).StatusCode);
         // Simulate a catalogue change without modifying shared demo prices.
         var fixture = new Feature("TEST_" + Guid.NewGuid().ToString("N"), "Test add-on", FeatureCategory.Website);
@@ -152,15 +150,15 @@ public sealed class BrowserTests
         Assert.Equal(HttpStatusCode.Conflict, (await Confirm(plus, token)).StatusCode);
         (await Confirm(basic, token)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Conflict, (await Confirm(basic, token)).StatusCode);
-        await Check(199, 10);
+        await Check(199, false);
         await VerifyUploads(owner, other, id);
-        var upgrade = await Preview(plus, 248);
-        await Check(199, 10);
+        var upgrade = await Preview(plus, 298);
+        await Check(199, false);
         (await Confirm(plus, upgrade)).EnsureSuccessStatusCode();
-        await Check(248, 50);
+        await Check(298, true);
         (await Upload(owner, id)).EnsureSuccessStatusCode();
         (await Confirm(basic, await Preview(basic, 199))).EnsureSuccessStatusCode();
-        await Check(199, 10);
+        await Check(199, false);
     }
 
     private static async Task VerifyCatalogue(HttpClient owner, HttpClient other, HttpClient visitor,
@@ -287,7 +285,7 @@ public sealed class BrowserTests
         Assert.False(preview.GetProperty("isPublished").GetBoolean());
         var stored = preview.GetProperty("gallery").EnumerateArray().Select(x => x.GetGuid()).ToArray();
         Assert.Equal(11, stored.Length);
-        Assert.Equal(HttpStatusCode.Conflict, (await Upload(owner, id)).StatusCode);
+
         Assert.Equal("Chennai Studio", preview.GetProperty("content").GetProperty("name").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(site)).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await owner.PostAsync(path + "/publish", null)).StatusCode);
@@ -304,11 +302,11 @@ public sealed class BrowserTests
         Assert.Equal("https://wa.me/919000000002", page.GetProperty("whatsAppUrl").GetString());
         Assert.Equal("https://instagram.com/example", page.GetProperty("socialLinks").GetProperty("instagram").GetString());
         Assert.Equal(1, page.GetProperty("workingHours").GetArrayLength());
-        Assert.Equal(10, page.GetProperty("galleryUrls").GetArrayLength());
+        Assert.Equal(11, page.GetProperty("galleryUrls").GetArrayLength());
         var logo = page.GetProperty("logoUrl").GetString();
         Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(logo)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"{site}/media/{stored[10]}")).StatusCode);
-        // The identical eleventh photo must return on upgrade without a new upload.
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync($"{site}/media/{stored[10]}")).StatusCode);
+        // All photos stay visible across legacy subscription changes.
         async Task SelectGalleryPlan(string[] codes)
         {
             var route = $"/api/v1/subscriptions/{id}";
@@ -322,17 +320,44 @@ public sealed class BrowserTests
         var privatePhoto = $"{path}/media/{stored[10]}";
         var original = await owner.GetByteArrayAsync(privatePhoto);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(privatePhoto)).StatusCode);
-        await SelectGalleryPlan(["WEBSITE", "EXTENDED_GALLERY"]);
+        await SelectGalleryPlan(["WEBSITE", "ONLINE_PAYMENT"]);
         Assert.Equal(original, await visitor.GetByteArrayAsync(hidden));
         var expanded = await visitor.GetFromJsonAsync<JsonElement>(site);
         Assert.Equal(11, expanded.GetProperty("galleryUrls").GetArrayLength());
         await SelectGalleryPlan(["WEBSITE"]);
-        Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync(hidden)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync(hidden)).StatusCode);
         Assert.Equal(original, await owner.GetByteArrayAsync(privatePhoto));
-        Assert.Equal(HttpStatusCode.Conflict, (await Upload(owner, id)).StatusCode);
+
         Assert.Equal(HttpStatusCode.NoContent, (await owner.DeleteAsync($"{path}/media/{stored[0]}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await visitor.GetAsync($"{site}/media/{stored[0]}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync($"{site}/media/{stored[10]}")).StatusCode);
+        await CategorySeed.RunAsync(db);
+        async Task SwitchCategory(string code)
+        {
+            var selected = await db.BusinessCategories.SingleAsync(c => c.Code == code);
+            (await owner.PutAsJsonAsync(path, data with { categoryId = selected.Id })).EnsureSuccessStatusCode();
+        }
+        await SwitchCategory("DOCTOR");
+        var date = DateTimeOffset.UtcNow.Date.AddDays(2).AddHours(11);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync(path + "/slots", new { date })).StatusCode);
+        await SelectGalleryPlan(["WEBSITE", "APPOINTMENT_BOOKING"]);
+        (await owner.PostAsJsonAsync(path + "/slots", new { date })).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsJsonAsync(path + "/slots", new { date })).StatusCode);
+        var available = await visitor.GetFromJsonAsync<JsonElement>(site + "?includeCatalogue=true");
+        var slotId = Assert.Single(available.GetProperty("slots").EnumerateArray()).GetProperty("id").GetGuid();
+        var appointment = new { name = "Visitor", phone = "+919000000001", message = "Appointment", slotId };
+        await RefreshAsync(visitor);
+        (await visitor.PostAsJsonAsync(site + "/enquiries", appointment)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await visitor.PostAsJsonAsync(site + "/enquiries", appointment)).StatusCode);
+        await SwitchCategory("FINANCE");
+        (await owner.PostAsJsonAsync(path + "/collections", new { label = "Synthetic invoice", date, amount = 120 })).EnsureSuccessStatusCode();
+        var records = await owner.GetFromJsonAsync<JsonElement>(path + "/tools");
+        var invoice = records.GetProperty("records").EnumerateArray().Single(r => r.GetProperty("kind").GetString() == "Collection");
+        var action = path + "/records/" + invoice.GetProperty("id").GetGuid() + "/Collected";
+        (await owner.PostAsync(action, null)).EnsureSuccessStatusCode();
+        Assert.Equal(HttpStatusCode.Conflict, (await owner.PostAsync(action, null)).StatusCode);
+        (await owner.PutAsJsonAsync(path, data)).EnsureSuccessStatusCode();
+        await SelectGalleryPlan(["WEBSITE"]);
         Assert.DoesNotContain(login, page.GetRawText());
         Assert.DoesNotContain(id.ToString(), page.GetRawText());
         Assert.False(page.TryGetProperty("subscription", out _));
@@ -406,7 +431,7 @@ public sealed class BrowserTests
             Assert.Equal(HttpStatusCode.Unauthorized, (await owner.GetAsync(Business)).StatusCode);
             Assert.Equal(HttpStatusCode.BadRequest, (await owner.PostAsJsonAsync(Auth + "login", new { email, password = "bad" })).StatusCode);
             await RegisterAndLogin(owner, email);
-            await RegisterAndLogin(other, secondEmail);
+            var adminPassword = await RegisterAndLogin(other, secondEmail);
             var request = new { name = "Demo", slug, categoryId = category.Id };
             var created = await owner.PostAsJsonAsync(Business, request);
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
@@ -435,8 +460,27 @@ public sealed class BrowserTests
             var settings = factory.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
             settings["Platform:AdminUserId"] = (await db.Users.SingleAsync(u => u.Email == secondEmail)).Id.ToString();
             Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync(suspend, null)).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync(platform)).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await other.PostAsJsonAsync(Auth + "admin-login", new { email = secondEmail, password = adminPassword })).StatusCode);
+            await RefreshAsync(other);
             var summary = await other.GetFromJsonAsync<JsonElement>(platform);
             Assert.True(summary.GetProperty("total").GetInt32() > 0);
+            var studio = $"{Business}/{id}/profile";
+            var bytes = System.Text.Encoding.UTF8.GetBytes("<h1>Private reference</h1>");
+            (await owner.PostAsJsonAsync(studio + "/reference", new {
+                notes = "Personal design", file = Convert.ToBase64String(bytes), kind = "html"
+            })).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(studio + "/tools")).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await owner.GetAsync(platform + "/references")).StatusCode);
+            var reviews = await other.GetFromJsonAsync<JsonElement[]>(platform + "/references");
+            var review = reviews!.Single(r => r.GetProperty("id").GetGuid() == id);
+            var reviewUrl = $"{platform}/references/{id}/" + review.GetProperty("revision").GetGuid();
+            Assert.Equal(bytes, await other.GetByteArrayAsync(reviewUrl));
+            var decision = new { layout = "Arch", colour = "#552211" };
+            (await other.PostAsJsonAsync(reviewUrl, decision)).EnsureSuccessStatusCode();
+            Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsJsonAsync(reviewUrl, decision)).StatusCode);
+            Assert.Contains("Arch", await owner.GetStringAsync(studio + "/tools"));
+            Assert.DoesNotContain("Arch", await other.GetStringAsync($"{Business}/{secondId}/profile/tools"));
             Assert.Equal(HttpStatusCode.NoContent, (await other.PostAsync(suspend, null)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);
             Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsync(suspend, null)).StatusCode);
@@ -462,8 +506,8 @@ public sealed class BrowserTests
                 attempts.Add((await visitor.PostAsJsonAsync($"/api/v1/public/{slug}/enquiries",
                     new { name = "Guest", message = "Hello", website = "spam" })).StatusCode);
             Assert.Contains(HttpStatusCode.TooManyRequests, attempts);
-            Assert.Equal(2, await db.Enquiries.IgnoreQueryFilters().CountAsync(e => e.TenantId == id));
-            Assert.Equal(7, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
+            Assert.Equal(3, await db.Enquiries.IgnoreQueryFilters().CountAsync(e => e.TenantId == id));
+            Assert.Equal(9, await db.SubscriptionHistories.IgnoreQueryFilters().CountAsync(h => h.TenantId == id));
             await db.TenantMembers.IgnoreQueryFilters().Where(m => m.TenantId == id)
                 .ExecuteUpdateAsync(x => x.SetProperty(m => m.IsActive, false));
             Assert.Equal(HttpStatusCode.NotFound, (await owner.GetAsync(url)).StatusCode);

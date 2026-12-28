@@ -1,19 +1,19 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { Api, problem } from './api';
+import { Api, problem } from '../../core/api/api';
 @Component({
   imports: [ReactiveFormsModule, RouterLink],
   template: ` <section class="wrap split account">
     <div>
       <div class="eyebrow"><i></i> Flexora by AGAM</div>
       <h2>
-        {{ join ? 'A new start' : 'Welcome' }} <em>{{ join ? 'for your shop.' : 'back.' }}</em>
+        {{ admin ? 'Platform' : join ? 'A new start' : 'Welcome' }} <em>{{ admin ? 'administration' : join ? 'for your shop.' : 'back.' }}</em>
       </h2>
       <img src="shop.svg" alt="" />
     </div>
     <form class="panel" [attr.aria-busy]="busy()" [formGroup]="form" (ngSubmit)="submit()">
-      <h3>{{ join ? 'Create your account' : 'Log in to Flexora' }}</h3>
+      <h3>{{ admin ? 'Super admin login' : join ? 'Create your account' : 'Log in to Flexora' }}</h3>
       @if (join) {
         <label
           >First name<input formControlName="firstName" maxlength="100" autocomplete="given-name"
@@ -45,15 +45,16 @@ import { Api, problem } from './api';
       <button class="btn" [disabled]="busy()">
         {{ busy() ? 'Please wait…' : join ? 'Create account' : 'Log in' }} →
       </button>
-      <a class="textlink" [routerLink]="join ? '/login' : '/register'">{{
+      @if(admin){<a routerLink="/login">Business owner login</a>}@else{<a class="textlink" [routerLink]="join ? '/login' : '/register'">{{
         join ? 'Already registered? Log in' : 'New here? Create an account'
-      }}</a>
+      }}</a>}
     </form>
   </section>`,
 })
 export class Account {
   router = inject(Router);
   api = inject(Api);
+  admin=this.router.url.startsWith('/admin/');
   join = this.router.url.startsWith('/register');
   busy = signal(false);
   reveal = signal(false);
@@ -99,12 +100,12 @@ export class Account {
         await this.api.post('auth/register', data);
         created = true;
       }
-      await this.api.post('auth/login', { email: data.email, password: data.password });
+      await this.api.post(this.admin?'auth/admin-login':'auth/login', { email: data.email, password: data.password });
       if (!(await this.api.session())) {
         this.error.set('Session unavailable. Use HTTPS and allow cookies.');
         return;
       }
-      await this.router.navigateByUrl('/dashboard');
+      await this.router.navigateByUrl(this.admin?'/platform':'/dashboard');
     } catch (e) {
       this.error.set(created ? 'Account created. Please log in.' : problem(e));
     } finally {

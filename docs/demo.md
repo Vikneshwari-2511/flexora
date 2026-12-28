@@ -4,9 +4,9 @@ Start with the [Windows instructions](../scripts/release/README.txt). Use one wi
 
 | Step | Action | Expected result |
 | --- | --- | --- |
-| 1 | Open Explore pricing and select Extended gallery | The monthly estimate changes from ₹199 to ₹248 |
+| 1 | Open Explore pricing and select Online payments | The monthly estimate changes from ₹199 to ₹298 |
 | 2 | Register, enter Little Crumb, choose Bakery and pick an unused slug such as little-crumb | A new business workspace opens |
-| 3 | Select Extended Gallery, preview the quote and confirm the demo plan | The plan becomes active. No payment is taken |
+| 3 | Select Payment Integration, preview the quote and confirm the demo plan | The plan becomes active. No payment is taken |
 | 4 | Add a description and a product such as Banana bread at ₹180. Choose a template in Website and save the design | Preview shows the business and product |
 | 5 | Publish and open /site/little-crumb in the visitor window, using your actual slug | The visitor sees the storefront without signing in |
 | 6 | Send “Is pickup available?” with synthetic contact details. Open Enquiries as the owner and set Contacted | The owner sees and updates the visitor's message |
@@ -16,7 +16,7 @@ Start with the [Windows instructions](../scripts/release/README.txt). Use one wi
 
 ## Optional gallery demonstration
 
-While Extended Gallery is active, upload 11 small images you have permission to use. Switch to the base plan. The first ten remain public and the owner retains the eleventh. Re-enable Extended Gallery to restore it. The [automated test](../codex-evidence/reviews/step44c-isolation.md) compares the restored bytes with the original.
+Upload 11 small images you have permission to use. Switch between packages A and B and check all photos remain visible. See [Studio setup](studio.md) for the private design workflow.
 
 ## Before sharing a recording
 

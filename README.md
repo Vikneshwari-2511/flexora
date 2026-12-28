@@ -2,7 +2,7 @@
 
 **A small business website that can grow, shrink or go offline without losing its content.**
 
-A bakery can start with a ₹199 monthly website, add ₹49 for a larger gallery during wedding season, then return to the basic plan. The eleventh photo disappears from public view on downgrade. Upgrade again and the same photo returns without another upload.
+Start with a ₹199 website, then add test checkout for ₹99 and the advanced dashboard for ₹99. Photos stay visible across changes between these plans.
 
 [Run the demo](#run-the-demo) · [Business directory and design gallery](codex-evidence/reviews/industry-experiences.md) · [Judge walkthrough](docs/demo.md) · [Codex evidence](codex-evidence/README.md) · [Architecture](docs/architecture/runtime.md) · [AGENTS.md](AGENTS.md)
 
@@ -31,11 +31,11 @@ Use synthetic records. The launcher initializes its own database on loopback por
 | Owner workspace | Register, create businesses, edit details, upload media and manage a catalogue |
 | Website builder | Pick a template, colour, font and banner. Preview layouts, add Tamil content, publish or unpublish |
 | Customer enquiries | Submit a question from a public site and track it in the owner's inbox |
-| Subscription | Preview a server-calculated quote, change gallery access, cancel and re-subscribe |
+| Subscription | Preview a server-calculated quote, toggle checkout, cancel and re-subscribe |
 | Data portability | Download profile JSON, catalogue CSV and enquiry CSV even after cancelling. Save image files separately |
 | Platform administration | View aggregate metrics, suspend, deactivate or restore a business with [explicit operator access](codex-evidence/reviews/platform-admin.md) |
 
-Billing is simulated. Basic Website and Extended Gallery have working access limits. The other eight add-ons are pricing demonstrations. Live payments, AI services, bookings and independent hosting are outside this release.
+Subscriptions are simulated. See [Studio setup](docs/studio.md) for private designs, appointments, collections, local AI and Razorpay test checkout.
 
 ## Build the Windows ZIP
 
@@ -55,4 +55,4 @@ Angular 22, ASP.NET Core 10, EF Core, Identity and PostgreSQL 17. A shared datab
 - [Test database setup](docs/database/local-postgres.md) · [Test results and reproduction](docs/testing/verification.md)
 - [Requirements](docs/requirements/PRD.md) · [Design decisions](docs/decisions/) · [Development history](codex-evidence/development-log.md)
 
-The last local release checks passed 330 unit tests, 7 integration tests and 4 Chrome scenarios. One Chrome scenario uses simulated admin responses. Hosted CI and a second-machine install still need verification.
+Run the automated tests against a dedicated test database. The platform browser scenario uses simulated admin responses.

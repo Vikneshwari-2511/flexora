@@ -1,9 +1,9 @@
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 
-import { themes, sector } from './industries';
-import { Storefront } from './storefront';
-import { Profile, Site, Item } from './models';
+import { themes, sector } from '../../core/services/industries';
+import { Storefront } from '../storefront/storefront';
+import { Profile, Site, Item } from '../../core/models/models';
 
 @Component({
   selector: 'app-designer',

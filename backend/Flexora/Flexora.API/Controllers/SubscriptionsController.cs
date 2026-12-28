@@ -35,7 +35,7 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
 
     private Task<List<Feature>> Catalogue(CancellationToken ct) =>
         db.Features.Include(f => f.Dependencies).Include(f => f.Prices).Include(f => f.Limits)
-            .AsSplitQuery().OrderBy(f => f.DisplayOrder).ToListAsync(ct);
+            .Where(f => f.Code != "EXTENDED_GALLERY").AsSplitQuery().OrderBy(f => f.DisplayOrder).ToListAsync(ct);
 
     [HttpGet("catalogue")]
     public async Task<IActionResult> GetCatalogue(CancellationToken ct)
@@ -48,7 +48,7 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
             f.Code, f.Name, f.IsBaseFeature, currency = "INR",
             monthlyPrice = f.GetEffectivePrice(BillingCycle.Monthly, now)?.Amount,
             requires = f.Dependencies.Select(d => codes[d.RequiredFeatureId]),
-            limits = f.Limits.Select(l => new { l.LimitCode, l.LimitValue, unit = l.Unit.ToString() })
+            limits = f.Limits.Where(l => l.LimitCode != "MAX_GALLERY_IMAGES").Select(l => new { l.LimitCode, l.LimitValue, unit = l.Unit.ToString() })
         }));
     }
 
@@ -66,7 +66,7 @@ public sealed class SubscriptionsController(FlexoraDbContext db, ICurrentUserSer
         if (sub is null) return Ok(new { status = "None", enabled = Array.Empty<string>() });
         var access = new FeatureEntitlementService();
         var limits = sub.Items.SelectMany(i => i.Feature.Limits)
-            .Select(l => (l.LimitCode, l.Unit)).Distinct()
+            .Where(l => l.LimitCode != "MAX_GALLERY_IMAGES").Select(l => (l.LimitCode, l.Unit)).Distinct()
             .Select(l => new { l.LimitCode, unit = l.Unit.ToString(),
                 maximum = access.GetEffectiveLimit(tenant, sub, l.LimitCode, l.Unit) });
         return Ok(new { status = sub.Status.ToString(), sub.TotalAmount, sub.Currency, sub.LastChangedAt,

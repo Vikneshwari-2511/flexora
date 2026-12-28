@@ -8,6 +8,8 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddSingleton<Flexora.API.LocalAssistant>();
+builder.Services.AddHttpClient("test-payments").ConfigurePrimaryHttpMessageHandler(()=>new HttpClientHandler{AllowAutoRedirect=false});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddScoped<CurrentTenantService>();
@@ -72,6 +74,17 @@ if (demo)
     await FeatureSeed.RunAsync(db);
     await CategorySeed.RunAsync(db);
 }
+if(args.Contains("--setup-test")){
+    var target = new Npgsql.NpgsqlConnectionStringBuilder(app.Configuration.GetConnectionString("Flexora"));
+    if(target.Database!="flexora_test" || target.Host!="127.0.0.1" || target.Port!=55433)
+        throw new InvalidOperationException("Expected dedicated local test DB");
+    await using var scope=app.Services.CreateAsyncScope();
+    var db=scope.ServiceProvider.GetRequiredService<FlexoraDbContext>();
+    await db.Database.MigrateAsync();
+    await CategorySeed.RunAsync(db);
+    await FeatureSeed.RunAsync(db);
+    return;
+}
 if (args.Contains("--seed-features"))
 {
     await using var scope = app.Services.CreateAsyncScope();
@@ -87,6 +100,7 @@ if (args.Contains("--seed-categories"))
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Flexora v1"));
     app.MapGet("/health/db", async (FlexoraDbContext db, CancellationToken ct) =>
     {
         try
@@ -113,14 +127,18 @@ if (demo)
 {
     app.UseDefaultFiles();
     app.UseStaticFiles();
-    foreach (var path in new[] { "/login", "/register", "/dashboard", "/platform", "/site/{slug}" })
+    foreach (var path in new[] { "/login", "/register", "/dashboard", "/platform", "/admin/login", "/admin/dashboard", "/site/{slug}" })
         app.MapFallbackToFile(path, "index.html");
 }
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapPost("/api/v1/assistant", (AssistantRequest input, Flexora.API.LocalAssistant ai) =>
+    input.Question is {Length:>0 and <=160} ? Results.Ok(new {intent=ai.Match(input.Question,input.Shop)}) : Results.BadRequest())
+    .RequireRateLimiting("enquiries").WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(2048));
 app.MapControllers().RequireAuthorization();
 app.Run();
 
 public partial class Program { }
+public record AssistantRequest(string Question,bool Shop);

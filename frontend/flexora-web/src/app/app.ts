@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { Api, problem } from './api';
+import { Api, problem } from './core/api/api';
 @Component({ selector: 'app-root', imports: [RouterLink, RouterOutlet], templateUrl: './app.html' })
 export class App {
   api = inject(Api);
@@ -12,7 +12,7 @@ export class App {
   async logout() {
     try {
       await this.api.post('auth/logout');
-      this.api.email.set('');
+      this.api.email.set('');this.api.platformAdmin.set(false);
       this.error.set('');
       await this.router.navigateByUrl('/');
     } catch (e) {

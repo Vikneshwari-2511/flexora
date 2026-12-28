@@ -7,15 +7,16 @@ import {
   FormControl,
 } from '@angular/forms';
 
-import { Api, Business, Plan, problem } from './api';
-import { Profile, Catalogue, Item, Inbox } from './models';
-import { sector } from './industries';
-import { Emblem } from './illustration';
+import { Api, Business, Plan, problem } from '../../core/api/api';
+import { Profile, Catalogue, Item, Inbox } from '../../core/models/models';
+import { sector } from '../../core/services/industries';
+import { Emblem } from '../../shared/illustration';
+import { Tools } from './tools';
 import { Editor } from './editor';
 import { Designer } from './designer';
 @Component({
   selector: 'app-workspace',
-  imports: [Editor, Designer, Emblem, ReactiveFormsModule, FormsModule],
+  imports: [Tools,Editor, Designer, Emblem, ReactiveFormsModule, FormsModule],
   templateUrl: './workspace.html',
 })
 export class Workspace {
@@ -36,6 +37,7 @@ export class Workspace {
     'Catalogue',
     'Enquiries',
     'Website',
+    'Business tools',
     'Subscription',
     'Export data',
   ];

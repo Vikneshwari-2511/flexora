@@ -43,7 +43,7 @@ export const sectors = [
   },
   {
     code: 'TRAVEL',
-    label: 'Travel',
+    label: 'Car travels',
     sample: 'Hill & Harbour',
     line: 'From city streets to mountain roads',
     catalogue: 'Trips & transfers',
@@ -71,7 +71,7 @@ export const sectors = [
   },
   {
     code: 'FINANCE',
-    label: 'Finance',
+    label: 'Finance collections',
     sample: 'Ledger House',
     line: 'A conversation about your business',
     catalogue: 'Consultations',
@@ -83,6 +83,11 @@ export const sectors = [
     designs: ['Ledger', 'Advisory', 'Office hours'],
     service: true,
   },
+{"code":"ICE","label":"Ice cream shop","sample":"Scoop House","line":"Find your favourite flavour","catalogue":"Flavours","action":"Reserve a scoop","fields":["Pickup date","Quantity","Flavour"],"task":"Pickup requests","next":"Confirm stock and pickup time","examples":["Mango","Vanilla","Pistachio"],"designs":["Gelato","Sorbet","Sundae"],"service":false},
+{"code":"DOCTOR","label":"Doctor appointments","sample":"City Practice","line":"Book a consultation","catalogue":"Consultations","action":"Request appointment","fields":["Appointment date","Preferred time","Visit type"],"task":"Appointments","next":"Confirm the time and send visit instructions","examples":["In person","Online","Follow-up"],"designs":["Practice","Consult","Schedule"],"service":true},
+{"code":"THERAPY","label":"Therapy clinic","sample":"Still Space","line":"Plan a session","catalogue":"Sessions","action":"Request a session","fields":["Session date","Preferred time","Online or in person"],"task":"Sessions","next":"Confirm availability privately","examples":["Introduction","Online session","Follow-up"],"designs":["Calm","Space","Sessions"],"service":true},
+{"code":"PHYSIO","label":"Physiotherapy clinic","sample":"Stride Studio","line":"Schedule a visit","catalogue":"Appointments","action":"Request a visit","fields":["Visit date","Preferred time","Visit type"],"task":"Visit requests","next":"Confirm a visit time","examples":["First visit","Follow-up","Online consultation"],"designs":["Move","Studio","Visits"],"service":true},
+{"code":"JEWEL","label":"Jewellery","sample":"Aara","line":"Find a piece to keep","catalogue":"Collection","action":"Arrange a viewing","fields":["Viewing date","Piece","Preferred time"],"task":"Viewings","next":"Check availability and arrange a viewing","examples":["Pendant","Bangle","Earrings"],"designs":["Gold","Silk","Showroom"],"service":false},
   {
     code: 'OTHER',
     label: 'Other',
@@ -98,7 +103,7 @@ export const sectors = [
     service: false,
   },
 ];
-export const sector = (code?: string) => sectors.find((s) => s.code === code) ?? sectors[6];
+export const sector = (code?: string) => sectors.find((s) => s.code === code) ?? sectors[sectors.length-1];
 export const themes = [
   { name: 'Botanical', color: '#006958', font: 'Modern' },
   { name: 'Rose silk', color: '#893957', font: 'Editorial' },

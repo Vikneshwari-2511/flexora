@@ -7,10 +7,10 @@ test('pricing and responsive layout', async ({ page }) => {
   if (process.env.FLEXORA_SHOTS)
     await page.screenshot({ path: process.env.FLEXORA_SHOTS + '/landing.png' });
   await page.getByText('Explore pricing').click();
-  await page.getByLabel('Extended gallery').check();
-  await expect(page.getByText('₹248', { exact: true })).toBeVisible();
+  await page.getByLabel('Online payments').check();
+  await expect(page.getByText('₹298', { exact: true })).toBeVisible();
   await page.getByRole('button', {name: 'Reset estimate'}).click();
-  await expect(page.getByLabel('Extended gallery')).not.toBeChecked();
+  await expect(page.getByLabel('Online payments')).not.toBeChecked();
   await expect(page.locator('#pricing .amount')).toHaveText('₹199');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -68,9 +68,9 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   const creation = page.waitForResponse(r => r.url().endsWith('/api/v1/business') && r.request().method() === 'POST');
   await page.getByRole('button', { name: /Create business/ }).click();
   const ownerRoot = 'business/' + (await (await creation).json()).id;
-  await page.getByLabel('Extended Gallery').check();
+  await page.getByLabel('Payment Integration').check();
   await page.getByRole('button', { name: /Preview price/ }).click();
-  await expect(page.getByText('₹248', { exact: true })).toBeVisible();
+  await expect(page.getByText('₹298', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: /Confirm demo plan/ }).click();
   await expect(page.getByText(/Plan saved/)).toBeVisible();
   await page.getByRole('button', { name: 'Log out' }).click();
@@ -82,7 +82,7 @@ test('owner onboarding, publishing and visitor enquiry lifecycle', async ({ page
   await page.getByRole('button', { name: /Log in/ }).click();
   await page.getByRole('button', { name: 'Subscription', exact: true }).click();
   await expect(page.getByText(/Current plan · Active/)).toBeVisible();
-  await expect(page.getByLabel('Extended Gallery')).toBeChecked();
+  await expect(page.getByLabel('Payment Integration')).toBeChecked();
   const button = (name: string) => page.getByRole('button', { name, exact: true });
   await button('Business profile').click();
   await page.getByLabel('Description').fill('Fresh bread every morning');
@@ -325,7 +325,7 @@ test('mobile account validation and password visibility', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
-test('industry gallery offers 210 combinations on mobile', async ({ page }) => {
+test('industry gallery offers 360 combinations on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -333,7 +333,7 @@ test('industry gallery offers 210 combinations on mobile', async ({ page }) => {
   expect(await page.locator('.industries svg').first().evaluate(e => e.clientWidth)).toBeLessThan(80);
   const store = page.locator('.sample .store');
   const options = page.locator('.sample .design-options');
-  const categories = ['BAKERY','BRIDAL','RENTAL','TRAVEL','BIKE','FINANCE','OTHER'];
+  const categories = ['BAKERY','BRIDAL','RENTAL','TRAVEL','BIKE','FINANCE','ICE','DOCTOR','THERAPY','PHYSIO','JEWEL','OTHER'];
   for (const [i, code] of categories.entries()) {
     await page.locator('.industries button').nth(i).click();
     await page.locator('.sample-bar button').click();

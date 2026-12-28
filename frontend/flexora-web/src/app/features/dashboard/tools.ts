@@ -1,4 +1,4 @@
-import { Component, input, inject, output, signal } from '@angular/core';
+import { Component, computed, input, inject, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Api, problem } from '../../core/api/api';
 interface Entry {
@@ -17,7 +17,94 @@ interface Data {
 @Component({
   selector: 'app-tools',
   imports: [DatePipe],
+  styles: [
+    `
+      .report {
+        background: #113e37;
+        color: white;
+        padding: clamp(16px, 3vw, 32px);
+        border-radius: 22px;
+        margin-bottom: 24px;
+      }
+      .report h3,
+      .report strong,
+      .report small {
+        color: inherit;
+      }
+      .metrics,
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+        gap: 12px;
+        margin: 16px 0;
+      }
+      .metrics article {
+        padding: 16px;
+        background: #ffffff12;
+        border-radius: 16px;
+        overflow-wrap: anywhere;
+      }
+      .metrics strong {
+        display: block;
+        font-size: 1.55rem;
+        color: #dbf6ce;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .metrics article {
+          animation: showMetric 0.4s ease-out backwards;
+        }
+        .metrics article:nth-child(even) {
+          animation-delay: 0.1s;
+        }
+        @keyframes showMetric {
+          from {
+            opacity: 0;
+            transform: translateY(9px);
+          }
+        }
+      }
+    `,
+  ],
   template: ` <section class="box operations">
+    @if (advanced() && data()) {
+      <section class="report">
+        <h3>{{ title() }} · Dashboard</h3>
+        <div class="metrics">
+          @if (category() === 'FINANCE') {
+            <article>
+              Outstanding<strong>₹{{ sum('Due') }}</strong>
+            </article>
+            <article>
+              Collected<strong>₹{{ sum('Collected') }}</strong>
+            </article>
+          } @else if (['DOCTOR', 'THERAPY', 'PHYSIO'].includes(category())) {
+            <article>
+              Booked<strong>{{ count('Booked') }}</strong>
+            </article>
+            <article>
+              Completed<strong>{{ count('Completed') }}</strong>
+            </article>
+          } @else {
+            <article>
+              Inbox enquiries<strong>{{ enquiries() }}</strong>
+            </article>
+            <article>
+              Catalogue items<strong>{{ items() }}</strong>
+            </article>
+          }
+          <article>
+            Test payments received<strong>₹{{ sum('Paid') }}</strong>
+          </article>
+          <article>
+            Pending payments<strong>₹{{ sum('Pending') }}</strong>
+          </article>
+        </div>
+        <small>Payments, collections and appointments cover the latest 500 records by date.</small>
+        <a href="#activity" (click)="$event.preventDefault(); activity.scrollIntoView()"
+          >Review activity ↓</a
+        >
+      </section>
+    }
     <h3>Private design</h3>
     <p>
       Share a reference with the platform team. It stays out of the shared design gallery. An
@@ -88,32 +175,35 @@ interface Data {
         <p>Enable Appointment Booking in Subscription to offer times.</p>
       }
     }
-    @if (advanced()) {
-      <h3>Business dashboard</h3>
-      <div class="stats">
-        <article>
-          Booked<strong>{{ count('Booked') }}</strong>
-        </article>
-        <article>
-          Completed<strong>{{ count('Completed') }}</strong>
-        </article>
-        <article>
-          Test payments received<strong>₹{{ sum('Paid') }}</strong>
-        </article>
-        <article>
-          Awaiting payment<strong>₹{{ sum('Pending') }}</strong>
-        </article>
-      </div>
-    }
     @if (error()) {
       <p role="alert">{{ error() }}</p>
     }
     @if (message()) {
       <p role="status">{{ message() }}</p>
     }
-    <h3>Recent activity</h3>
+    <h3 #activity id="activity">Recent activity</h3>
+    @if (advanced()) {
+      <div class="filters">
+        <label
+          >Search activity<input
+            type="search"
+            [value]="term()"
+            (input)="term.set($any($event.target).value)"
+        /></label>
+        <label
+          >Status<select [value]="status()" (change)="status.set($any($event.target).value)">
+            <option value="">All statuses</option>
+            @for (state of statuses(); track state) {
+              <option [value]="state">{{ state }}</option>
+            }
+          </select></label
+        >
+        <button class="plain" (click)="term.set(''); status.set('')">Clear filters</button>
+      </div>
+      <p aria-live="polite">{{ visible().length }} matching records</p>
+    }
     <small>Up to 500 records · {{ zone }}</small>
-    @for (r of data()?.records; track r.id) {
+    @for (r of visible(); track r.id) {
       <article class="box">
         <strong>{{ r.label }}</strong>
         <p>
@@ -134,7 +224,7 @@ interface Data {
         }
       </article>
     } @empty {
-      <p>No activity yet.</p>
+      <p>{{ data()?.records?.length ? 'No matching activity.' : 'No activity yet.' }}</p>
     }
   </section>`,
 })
@@ -149,6 +239,23 @@ export class Tools {
   message = signal('');
   busy = signal(false);
   data = signal<Data | null>(null);
+  title = input('');
+  items = input(0);
+  enquiries = input(0);
+  term = signal('');
+  status = signal('');
+  statuses = computed(() => Array.from(new Set(this.data()?.records.map((r) => r.status))).sort());
+  visible = computed(() =>
+    (this.data()?.records ?? []).filter(
+      (r) =>
+        !this.advanced() ||
+        ((!this.status() || r.status === this.status()) &&
+          [r.kind, r.label, r.status]
+            .join(' ')
+            .toLowerCase()
+            .includes(this.term().trim().toLowerCase())),
+    ),
+  );
   zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   actions(s: string) {
     return s === 'Booked'
@@ -174,6 +281,7 @@ export class Tools {
   }
   async load() {
     try {
+      this.status.set('');
       this.data.set(await this.api.get<Data>(this.root() + '/profile/tools'));
     } catch (e) {
       this.error.set(problem(e));

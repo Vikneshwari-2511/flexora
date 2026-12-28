@@ -1,4 +1,5 @@
-import { Injectable, signal, inject } from '@angular/core';
+import { Session } from '../auth/session';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
@@ -25,9 +26,13 @@ export interface Feature {
 @Injectable({ providedIn: 'root' })
 export class Api {
   private http = inject(HttpClient);
-  email = signal('');
-  platformAdmin = signal(false);
-  ready = signal(false);
+  private auth = inject(Session);
+  email = this.auth.email;
+  ready = this.auth.ready;
+  platformAdmin = this.auth.platformAdmin;
+  session() {
+    return this.auth.session();
+  }
   download(path: string) {
     return firstValueFrom(this.http.get('/api/v1/' + path, { responseType: 'blob' }));
   }
@@ -42,23 +47,6 @@ export class Api {
     return firstValueFrom(
       this.http.request<T>(method, '/api/v1/' + path, { body, headers: { 'X-XSRF-TOKEN': token } }),
     );
-  }
-  private pending?: Promise<boolean>;
-  session() {
-    return (this.pending ??= this.get<{ email: string; platformAdmin?: boolean }>('auth/me')
-      .then((r) => {
-        this.platformAdmin.set(r.platformAdmin === true);
-        this.email.set(r.email);
-        return true;
-      })
-      .catch(() => {
-        this.platformAdmin.set(false);this.email.set('');
-        return false;
-      })
-      .finally(() => {
-        this.ready.set(true);
-        this.pending = undefined;
-      }));
   }
 }
 export function problem(e: unknown) {

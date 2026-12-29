@@ -1,3 +1,4 @@
+import { bridalGroups, serviceGroup } from '../../core/services/bridal-services';
 import { Component, inject, input, output, signal, computed } from '@angular/core';
 import {
   FormsModule,
@@ -45,6 +46,16 @@ export class Workspace {
   industry = computed(() => sector(this.profile()?.content.categoryCode));
   openRequests() {
     this.go('Enquiries', 'New');
+  }
+  bridalGroups = bridalGroups;
+  group = signal('Makeup');
+  hasService(group: string, name: string) {
+    return this.catalogue().items.some(i => i.name === name || i.name === group + ' · ' + name);
+  }
+  pickService(group: string, name: string) {
+    this.suggestItem(name);
+    this.group.set(group);
+    this.item.controls.price.reset(null);
   }
   suggestItem(name: string) {
     this.edit();
@@ -227,6 +238,11 @@ export class Workspace {
   edit(i?: Item) {
     this.item.reset({ kind: this.industry().service ? 'Service' : 'Product' });
     if (i) this.item.patchValue({ ...i, description: i.description ?? '' });
+    if (this.industry().code === 'BRIDAL') {
+      const group = i ? serviceGroup(i.name) : 'Makeup';
+      this.group.set(group);
+      if (i?.name.startsWith(group + ' · ')) this.item.controls.name.setValue(i.name.slice(group.length + 3));
+    }
     this.editing.set(i?.id ?? 'new');
   }
   saveItem() {
@@ -234,13 +250,26 @@ export class Workspace {
       this.error.set('Check the item name and price.');
       return;
     }
+    const payload = this.item.getRawValue();
+    if (this.industry().code === 'BRIDAL') {
+      const name = payload.name.trim();
+      if (!name || payload.price == null || payload.price < 0) {
+        this.error.set('Enter a service name and a price in rupees.');
+        return;
+      }
+      payload.name = this.group() === 'Other' ? name : this.group() + ' · ' + name;
+      if (payload.name.length > 150) {
+        this.error.set('Shorten the service name to fit the category.');
+        return;
+      }
+    }
     const id = this.editing(),
       add = id === 'new';
     void this.run(async () => {
       await this.api.write(
         add ? 'POST' : 'PUT',
         this.root() + '/catalogue' + (add ? '' : '/' + id),
-        this.item.getRawValue(),
+        payload,
       );
       this.editing.set(null);
       await this.refresh();

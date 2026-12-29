@@ -274,3 +274,47 @@
     }
   }
 }
+
+.service-picker {
+  margin-block: 16px;
+}
+.service-picker button {
+  margin: 4px 8px 4px 0;
+  background: #fffaf6;
+  color: var(--wine);
+  border: 1px solid #cda9ab;
+  border-radius: 32px;
+  padding: 10px 16px;
+}
+.service-picker button:hover,
+.service-picker button[aria-pressed='true'] {
+  background: var(--wine);
+  color: white;
+}
+.service-picker button:disabled {
+  opacity: 0.65;
+  background: var(--rose);
+  color: var(--wine);
+}
+.inspiration {
+  margin: 42px auto;
+}
+.inspiration div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(10px, 3vw, 32px);
+}
+.inspiration a {
+  color: var(--wine);
+  font:
+    normal clamp(16px, 2vw, 26px) Georgia,
+    serif;
+}
+.inspiration img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  border-radius: 120px 120px 8px 8px;
+  margin-bottom: 14px;
+}

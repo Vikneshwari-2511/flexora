@@ -1,3 +1,4 @@
+import { serviceGroup } from '../../core/services/bridal-services';
 import { Component, inject, input, signal, computed } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormGroupDirective, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -88,7 +89,12 @@ export class Storefront {
   }
   featured = computed(() => this.items().find((i) => i.isAvailable && i.imageUrl));
   query = signal('');
+  categoryFilter = signal('');
+  serviceCategories = computed(() => [...new Set(this.items().map(i => serviceGroup(i.name)))]);
   menu = computed(() => {
+    const group = this.categoryFilter();
+    if (this.industry().code === 'BRIDAL' && group && this.serviceCategories().includes(group))
+      return this.items().filter(i => serviceGroup(i.name) === group);
     const term = this.query().trim().toLowerCase();
     return this.sweet() && term
       ? this.items().filter((i) =>

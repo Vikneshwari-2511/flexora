@@ -383,6 +383,16 @@
 <button class="btn" [disabled]="paying()" (click)="pay(payItem.value)">Open test checkout</button>
 @if(payError()){<p role="alert">{{payError()}}</p>}</div>}
 }
+  @if (kind.code === 'BRIDAL' && !s.assignment && !s.galleryUrls.length) {
+    <section class="inspiration">
+      <h3>Style inspiration</h3>
+      <p>Reference photography from Unsplash · not the artist’s own work</p>
+      <div>
+        <a href="https://unsplash.com/photos/jB0z_jC2sk0" target="_blank" rel="noopener"><img src="/bridal-makeup.jpg" alt="Traditional bridal makeup with a red veil" loading="lazy"/>Bridal makeup ↗</a>
+        <a href="https://unsplash.com/photos/D1LrHaq7vbk" target="_blank" rel="noopener"><img src="/bridal-hair.jpg" alt="Floral bridal hairstyle" loading="lazy"/>Floral hairstyling ↗</a>
+      </div>
+    </section>
+  }
   @if (s.galleryUrls.length) {
     <section class="photos">
       <h3>{{ ta ? 'புகைப்படங்கள்' : 'Gallery' }}</h3>
@@ -398,6 +408,13 @@
   @if (items().length && (!counter() || s.assignment)) {
     <section class="products">
       <h3>{{ ta ? 'பொருட்கள் மற்றும் சேவைகள்' : maavu() ? "today's counter" : kind.catalogue }}</h3>
+      @if(kind.code==='BRIDAL'){
+        <div class="service-picker">
+          @for(g of ['', ...serviceCategories()];track g){
+            <button type="button" [attr.aria-pressed]="categoryFilter()===g" (click)="categoryFilter.set(g)">{{g || 'All services'}}</button>
+          }
+        </div>
+      }
       @if (sweet() && query()) {
         <div class="sweet-results" role="status">
           {{ menu().length }} / {{ items().length }}

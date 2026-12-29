@@ -197,12 +197,24 @@
         @case ('Catalogue') {
           <h4>{{ kind.catalogue }}</h4>
           @if (!editing() && p.websiteEnabled && catalogue().items.length < catalogue().limit) {
+            @if (kind.code === 'BRIDAL') {
+              <p>Choose a service to set your price, or add a custom item.</p>
+              @for (group of bridalGroups; track group.name) {
+                <section class="service-picker">
+                  <h4>{{group.name}}</h4>
+                  @for (option of group.options; track option) {
+                    @let saved = hasService(group.name, option);
+                    <button type="button" [disabled]="busy() || saved" (click)="pickService(group.name, option)">{{saved ? '✓' : '+'}} {{option}}</button>
+                  }
+                </section>
+              }
+            } @else {
             <div class="presets">
               <small>Start with a suggestion</small>
               @for (name of kind.examples; track name) {
                 <button [disabled]="busy()" (click)="suggestItem(name)">+ {{ name }}</button>
               }
-            </div>
+            </div>}
           }
           <div class="toolbar">
             <p>
@@ -223,6 +235,12 @@
             <form class="box" [formGroup]="item" (ngSubmit)="saveItem()">
               <fieldset [disabled]="busy()">
                 <div class="pair">
+                  @if(kind.code==='BRIDAL'){
+                    <label>Service category<select [value]="group()" (change)="group.set($any($event.target).value)">
+                      @for(g of bridalGroups;track g.name){<option>{{g.name}}</option>}
+                      <option>Other</option>
+                    </select></label>
+                  }
                   <label>Item name<input formControlName="name" maxlength="150" /></label>
                   <label
                     >Type<select formControlName="kind">
@@ -232,7 +250,7 @@
                   >
                 </div>
                 <label
-                  >Price in INR · leave empty for a quote<input
+                  >Price in INR{{kind.code==='BRIDAL'?'':' · leave empty for a quote'}}<input
                     type="number"
                     min="0"
                     step="0.01"

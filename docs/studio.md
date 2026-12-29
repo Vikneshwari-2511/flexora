@@ -13,6 +13,12 @@ Use synthetic data only. In Development, open /swagger/index.html on the API. St
 
 ## Optional integrations
 
-In Visual Studio use Manage User Secrets on Flexora.API. Set Razorpay:KeyId (rzp_test_ prefix) and Razorpay:KeySecret locally and restart. All tenants share this sandbox gateway. Open checkout from the published site, then Verify with Razorpay from Business tools. Subscription billing remains simulated. Never commit credentials.
+In Visual Studio use Manage User Secrets on Flexora.API. Set Razorpay:KeyId (rzp_test_ prefix) and Razorpay:KeySecret locally and restart. All tenants share this sandbox gateway. For bridal bookings, create separate advance and balance links from Business tools. Pending bookings are checked automatically. Subscription billing remains simulated. Never commit credentials.
 
 Run ./scripts/install-assistant.ps1 and restart the API for local English intent matching using [quantized MiniLM](https://huggingface.co/Xenova/all-MiniLM-L6-v2). The model selects supported FAQ topics. Responses use predefined text. The fallback works without a model. The Windows demo archive excludes weights.
+
+### Razorpay Test Mode webhook
+
+Set Razorpay:WebhookSecret in API user secrets to a dedicated random secret, restart, then configure the same secret in the Razorpay Test Mode dashboard. Subscribe to payment_link.paid at https://YOUR-PUBLIC-API/api/v1/webhooks/razorpay. Localhost cannot receive direct provider deliveries. Keep API keys and webhook secrets out of Git.
+
+A matching signed event updates the pending payment even with the dashboard closed. Verify delivery via HTTP 204 and a paid receipt with Business tools closed to isolate webhook delivery. Repeat delivery must leave totals unchanged. Without a configured secret the endpoint returns 503. While visible, bridal Business tools checks one pending booking every 12 seconds in rotation and on tab return, consulting the provider if still pending.

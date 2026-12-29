@@ -15,6 +15,43 @@ namespace Flexora.IntegrationTests;
 
 public sealed class BrowserTests
 {
+    private static async Task CheckWebhook(HttpClient client, FlexoraDbContext db, Guid tenant,
+        Microsoft.Extensions.Configuration.IConfiguration config)
+    {
+        const string endpoint = "/api/v1/webhooks/razorpay";
+        var secret = Guid.NewGuid().ToString("N");
+        var oldKey = config["Razorpay:KeyId"];
+        var oldSecret = config["Razorpay:WebhookSecret"];
+        var record = Guid.NewGuid();
+        var provider = "plink_" + record.ToString("N");
+        async Task<HttpStatusCode> Send(int amount, bool valid)
+        {
+            var entity = new { id = provider, reference_id = record.ToString("N"), amount, amount_paid = amount, status = "paid", currency = "INR" };
+            var body = JsonSerializer.SerializeToUtf8Bytes(new { @event = "payment_link.paid", payload = new { payment_link = new { entity } } });
+            using var content = new ByteArrayContent(body);
+            var mac = System.Security.Cryptography.HMACSHA256.HashData(System.Text.Encoding.UTF8.GetBytes(valid ? secret : "wrong"), body);
+            content.Headers.Add("X-Razorpay-Signature", Convert.ToHexString(mac));
+            using var response = await client.PostAsync(endpoint, content);
+            return response.StatusCode;
+        }
+        try
+        {
+            config["Razorpay:KeyId"] = "rzp_test_fixture";
+            config["Razorpay:WebhookSecret"] = secret;
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO studio_records(id,tenant_id,kind,label,due,amount,status,provider) VALUES({record},{tenant},'Payment','Webhook fixture',now(),3000,'Pending',{provider})");
+            Assert.Equal(HttpStatusCode.Unauthorized, await Send(300000, false));
+            Assert.Equal(HttpStatusCode.Conflict, await Send(300001, true));
+            Assert.Equal(HttpStatusCode.NoContent, await Send(300000, true));
+            Assert.Equal(HttpStatusCode.NoContent, await Send(300000, true));
+            Assert.Equal(1, await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM studio_records WHERE id={record} AND status='Paid'").CountAsync());
+        }
+        finally
+        {
+            config["Razorpay:KeyId"] = oldKey;
+            config["Razorpay:WebhookSecret"] = oldSecret;
+            await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM studio_records WHERE id={record} AND tenant_id={tenant}");
+        }
+    }
     private const string Auth = "/api/v1/auth/";
     private const string Business = "/api/v1/business";
 
@@ -478,6 +515,7 @@ public sealed class BrowserTests
             Assert.Equal(HttpStatusCode.Conflict, (await other.PostAsJsonAsync(Business, request)).StatusCode);
             var id = result.GetProperty("id").GetGuid();
             using var visitor = factory.CreateClient(options);
+            await CheckWebhook(visitor, db, id, factory.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>());
             Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsync($"{Business}/{id}/profile/publish", null)).StatusCode);
             var second = await other.PostAsJsonAsync(Business, new
             {

@@ -239,9 +239,10 @@ interface Data {
                 }}
               </p>
               @if (r.pending) {
+                <small role="status">{{ syncNotice() || "Waiting for payment · checks automatically" }}</small>
                 <a [href]="r.link" target="_blank" rel="noopener">Test link ↗</a>
                 <button class="plain" (click)="save('payments/' + r.pending + '/verify')">
-                  Verify test payment
+                  Check now
                 </button>
               } @else if (
                 payment() && ['Booked', 'Completed'].includes(r.status) && balance(r) > 0
@@ -448,8 +449,42 @@ export class Tools {
         .reduce((a, x) => a + Math.round(x.amount * 100), 0) || 0) / 100
     );
   }
+  syncNotice = signal('');
+  private timer?: ReturnType<typeof setInterval>;
+  private syncing = false;
+  private cursor = 0;
+  private refreshVisible = () => { if (!document.hidden) void this.syncPayment(); };
   ngOnInit() {
     void this.load();
+    this.timer = setInterval(this.refreshVisible, 12000);
+    document.addEventListener('visibilitychange', this.refreshVisible);
+  }
+  ngOnDestroy() {
+    clearInterval(this.timer);
+    document.removeEventListener('visibilitychange', this.refreshVisible);
+  }
+  private async syncPayment() {
+    const current = this.data();
+    if (!current || this.busy() || this.syncing || this.category() !== 'BRIDAL') return;
+    const pending = current.bookings.flatMap(b => b.pending ? [b.pending] : []);
+    if (!pending.length) return;
+    const path = this.root() + '/profile';
+    const id = pending[this.cursor++ % pending.length];
+    this.syncing = true;
+    try {
+      const result = await this.api.post<{pending: boolean} | null>(path + '/payments/' + id + '/verify?background=true');
+      this.syncNotice.set('');
+      if (result?.pending) return;
+      const updated = await this.api.get<Data>(path + '/tools');
+      if (this.data() === current && !this.busy() && this.root() + '/profile' === path) {
+        this.data.set(updated);
+        this.message.set('Payment verified automatically.');
+      }
+    } catch {
+      this.syncNotice.set('Automatic check delayed · retrying');
+    } finally {
+      this.syncing = false;
+    }
   }
   async load() {
     try {

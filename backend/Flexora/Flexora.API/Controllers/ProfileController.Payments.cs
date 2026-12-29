@@ -101,17 +101,20 @@ public sealed partial class ProfileController
     }
 
     [HttpPost("payments/{record:guid}/verify")]
-    public async Task<IActionResult> Verify(Guid id,Guid record,[FromServices] IConfiguration config,
+    public async Task<IActionResult> Verify(Guid id,Guid record,[FromQuery] bool background,[FromServices] IConfiguration config,
         [FromServices] IHttpClientFactory factory,CancellationToken ct)
     {
         if(await OwnerProfile(id,ct)==null)return NotFound();
         var provider=await db.Database.SqlQuery<string>($"SELECT provider AS \"Value\" FROM studio_records WHERE tenant_id={id} AND id={record} AND kind='Payment'").SingleOrDefaultAsync(ct);
         if(provider==null)return NotFound();
+        if(background && await db.Database.SqlQuery<int>($"SELECT 1 AS \"Value\" FROM studio_records WHERE tenant_id={id} AND id={record} AND status='Paid'").AnyAsync(ct))
+            return NoContent();
         using var client=Gateway(config,factory);
         if(client==null)return BadRequest("Missing test keys.");
         using var response=await client.GetAsync("payment_links/"+Uri.EscapeDataString(provider),ct);
         if(!response.IsSuccessStatusCode)return StatusCode(502);
         var link=await response.Content.ReadFromJsonAsync<JsonElement>(ct);
+        if(background && link.GetProperty("status").GetString()!="paid")return Ok(new { pending=true });
         if(link.GetProperty("status").GetString()!="paid" || link.GetProperty("id").GetString()!=provider ||
            link.GetProperty("reference_id").GetString()!=record.ToString("N")||link.GetProperty("currency").GetString()!="INR")
             return BadRequest("Test payment not confirmed.");
